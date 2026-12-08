@@ -66,7 +66,7 @@ Here validation and research run in parallel, because they do not depend on each
 
 **Failure mode:** a graph that grows into a maze of conditional edges because you keep adding special cases. At that point, ask if you are really encoding a loop.
 
-I built A.G.E.N.T. in this style, because the path was known: extraction, then validation and research together, then scoring, then a report.
+My team built A.G.E.N.T. in this style, because the path was known: extraction, then validation and research together, then scoring, then a report.
 
 ## Way 3: a ReAct agent
 
@@ -122,7 +122,7 @@ Start with the least flexible design that solves the task. Move to the next only
 - Move to a **graph** when you need parallel branches, retries, saved state or visibility.
 - Put a **ReAct loop** in a single node when one step cannot be drawn.
 
-That last move is my favorite. You keep the sheet, and you give the agent one small room.
+That last move is my favourite. You keep the sheet, and you give the agent one small room.
 
 ## When to use this
 

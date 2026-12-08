@@ -14,9 +14,9 @@ edges:
   - { rel: uses, to: autogen }
   - { rel: led-to, to: cognida-sde }
 facts:
-  - "Yash was a Software Development Engineer intern at Cognida.ai in Hyderabad from January 2025 to July 2025."
-  - "He designed and implemented a multi-agent system with Microsoft AutoGen, using specialized developer and tester agents."
-  - "He built an AI-powered interview platform where LLMs generate, evaluate and score context-aware questions."
+  - "Software Development Engineer intern at Cognida.ai in Hyderabad from January 2025 to July 2025."
+  - "Designed and implemented a multi-agent system with Microsoft AutoGen, using specialized developer and tester agents."
+  - "Built an AI-powered interview platform where LLMs generate, evaluate and score context-aware questions."
   - "The internship turned into a full-time role in July 2025."
 chat: { priority: normal }
 ---

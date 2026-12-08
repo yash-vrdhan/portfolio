@@ -27,9 +27,9 @@ const scene = scenes[name]?.();
   .st { stroke-linecap: round; stroke-linejoin: round; opacity: .95; }
   .st.ft { opacity: .5; }
   .armed .st { stroke-dasharray: 1 2; stroke-dashoffset: 1; }
-  .armed.drawn .st { stroke-dashoffset: 0; transition: stroke-dashoffset var(--d, .6s) cubic-bezier(.3, .6, .4, 1) var(--t, 0s); }
+  .armed.drawn .st, .armed .sk-g.drawn .st { stroke-dashoffset: 0; transition: stroke-dashoffset var(--d, .6s) cubic-bezier(.3, .6, .4, 1) var(--t, 0s); }
   .armed .tx, .armed .pop { opacity: 0; }
-  .armed.drawn .tx, .armed.drawn .pop { opacity: 1; transition: opacity .5s ease var(--t, 0s); }
+  .armed.drawn .tx, .armed.drawn .pop, .armed .sk-g.drawn .tx, .armed .sk-g.drawn .pop { opacity: 1; transition: opacity .5s ease var(--t, 0s); }
   .sk.static .st, .sk.static .tx, .sk.static .pop { transition: none !important; }
   #sk-lightbox { width: min(1200px, 96vw); max-height: 94vh; padding: 18px; border: 1px solid var(--line-2); border-radius: 16px; background: #181b21; color: var(--ink); }
   #sk-lightbox::backdrop { background: rgba(10, 11, 14, .86); }

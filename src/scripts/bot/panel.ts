@@ -3,8 +3,26 @@ import { Retrieval, type Result } from './retrieval';
 import { emitMode, emitQuery, emitClear, type Mode } from './events';
 
 const BOT_URL: string = (import.meta.env.PUBLIC_BOT_URL as string | undefined) ?? '';
+const TURNSTILE_SITEKEY: string = (import.meta.env.PUBLIC_TURNSTILE_SITEKEY as string | undefined) ?? '';
+// Module-level on purpose: the index and the embedding model survive ClientRouter navigations.
 const retrieval = new Retrieval();
-let warmed = false;
+let warming: Promise<void> | null = null;
+
+// ----- Turnstile (only when PUBLIC_TURNSTILE_SITEKEY is set; the script loads on the first free-text ask) -----
+let tsScript: Promise<any> | null = null;
+function loadTurnstile(): Promise<any> {
+  tsScript ??= new Promise((resolve, reject) => {
+    const w = window as any;
+    if (w.turnstile) { resolve(w.turnstile); return; }
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true;
+    s.onload = () => resolve(w.turnstile);
+    s.onerror = () => { tsScript = null; reject(new Error('turnstile script failed')); };
+    document.head.append(s);
+  });
+  return tsScript;
+}
 
 const el = <T extends HTMLElement>(root: HTMLElement, sel: string) => root.querySelector(sel) as T;
 const make = (tag: string, cls = '', text = '') => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
@@ -28,33 +46,80 @@ export function initBot(root: HTMLElement) {
   let ctrl: AbortController | null = null;
 
   const setStatus = (t: string, offline = false) => { status.textContent = t; status.classList.toggle('warn', offline); };
+
+  // Everything below that touches window/document is tied to this signal and torn down before the next page swaps in.
+  const life = new AbortController();
+  const { signal } = life;
+  let widget: string | null = null;
+  document.addEventListener('astro:before-swap', () => {
+    life.abort();
+    ctrl?.abort();
+    run++;
+    if (widget !== null) { try { (window as any).turnstile?.remove(widget); } catch { /* already gone */ } widget = null; }
+    // the embedder is shared across pages; stop it talking to this page's (soon detached) status line
+    retrieval.embedder.onProgress = () => {};
+    retrieval.embedder.onState = () => {};
+  }, { signal, once: true });
+
+  const loadingMsg = 'Loading the embedding model, about 23 MB, once';
+  const readyMsg = 'Ready. Pick a question or type your own.';
   const offlineMsg = 'Offline mode: the embedding model is not available, so matching uses word overlap instead of meaning. Results are rougher.';
+  const fallbackMsg = 'Offline mode for now: the embedding model is still downloading, so matching uses word overlap. It switches to the model when it is ready.';
 
-  retrieval.embedder.onProgress = (l, t) => { if (t) setStatus(`Loading the embedding model, about 23 MB, once (${Math.round((l / t) * 100)}%)`); };
-  retrieval.embedder.onState = (s) => {
-    if (s === 'loading') setStatus('Loading the embedding model, about 23 MB, once');
-    else if (s === 'ready') setStatus('Ready. Pick a question or type your own.');
-    else if (s === 'offline') setStatus(offlineMsg, true);
+  /** Derive the status line from what the embedder is actually doing, so a second visit shows the truth. */
+  const syncStatus = () => {
+    const st = retrieval.embedder.state;
+    const meta = retrieval.meta;
+    if (meta?.embedder === 'hash' || st === 'offline') setStatus(offlineMsg, true);
+    else if (st === 'loading') setStatus(loadingMsg);
+    else setStatus(readyMsg);
   };
+  retrieval.embedder.onProgress = (l, t) => { if (t) setStatus(`${loadingMsg} (${Math.round((l / t) * 100)}%)`); };
+  retrieval.embedder.onState = syncStatus;
+  syncStatus();
 
-  async function warm() {
-    if (warmed) return;
-    warmed = true;
+  /** Starts the index and model download. Called only on focus, typing or a chip click, never on scroll. */
+  function warm() {
+    warming ??= (async () => {
+      try {
+        setStatus('Loading the index…');
+        await retrieval.load();
+        syncStatus();
+        await retrieval.warm();
+        syncStatus();
+      } catch (err) {
+        warming = null;
+        setStatus('The search index could not be loaded. Reload the page to try again.', true);
+        console.warn('index load failed', err);
+      }
+    })();
+    return warming;
+  }
+  root.addEventListener('focusin', () => void warm(), { signal });
+  input.addEventListener('input', () => void warm(), { signal });
+
+  async function turnstileToken(): Promise<string | undefined> {
+    if (!TURNSTILE_SITEKEY) return undefined;
     try {
-      setStatus('Loading the index…');
-      await retrieval.load();
-      if (retrieval.meta?.embedder === 'hash') setStatus(offlineMsg, true);
-      else setStatus('Loading the embedding model, about 23 MB, once');
-      await retrieval.warm();
-      if (retrieval.embedder.state === 'ready') setStatus('Ready. Pick a question or type your own.');
+      const ts = await loadTurnstile();
+      return await new Promise<string | undefined>((resolve) => {
+        const timer = setTimeout(() => resolve(undefined), 20_000);
+        const done = (t?: string) => { clearTimeout(timer); resolve(t); };
+        if (widget === null) {
+          const slot = make('div', 'ts-slot');
+          root.append(slot);
+          widget = ts.render(slot, {
+            sitekey: TURNSTILE_SITEKEY, execution: 'execute', appearance: 'interaction-only',
+            callback: (t: string) => done(t), 'error-callback': () => done(), 'timeout-callback': () => done(),
+          });
+        } else ts.reset(widget);
+        ts.execute(widget);
+      });
     } catch (err) {
-      warmed = false;
-      setStatus('The search index could not be loaded. Reload the page to try again.', true);
-      console.warn('index load failed', err);
+      console.warn(err);
+      return undefined;
     }
   }
-  new IntersectionObserver((es, o) => { if (es.some((e) => e.isIntersecting)) { o.disconnect(); void warm(); } }, { threshold: 0.15 }).observe(root);
-  root.addEventListener('focusin', () => void warm());
 
   // ----- mode toggle -----
   const setMode = (m: Mode, announce = true) => {
@@ -65,19 +130,18 @@ export function initBot(root: HTMLElement) {
       : 'How it works: the same search picks three starting nodes, then the answer follows typed edges one or two hops through the knowledge graph.';
     if (announce) emitMode(m);
   };
-  modeBtns.forEach((b) => b.addEventListener('click', () => { setMode(b.dataset.mode as Mode); const q = lastChip ? lastChip.dataset.q ?? lastQ : input.value.trim() || lastQ; if (q && lastRes) void ask(q, lastChip, true); }));
+  modeBtns.forEach((b) => b.addEventListener('click', () => { setMode(b.dataset.mode as Mode); const q = lastChip ? lastChip.dataset.q ?? lastQ : input.value.trim() || lastQ; if (q && lastRes) void ask(q, lastChip, true); }, { signal }));
   let lastQ = '';
   let lastChip: HTMLButtonElement | undefined;
   // The map has its own Vectors/Graph toggle; keep both in step and re-run the last question in the new mode.
   const onMapMode = (e: Event) => {
     const d = (e as CustomEvent).detail ?? {};
-    if (!root.isConnected) { window.removeEventListener('map:mode', onMapMode); return; }
     if (d.source !== 'map' || (d.mode !== 'vector' && d.mode !== 'graph') || d.mode === mode) return;
     setMode(d.mode, false);
     const q = lastChip ? lastChip.dataset.q ?? lastQ : lastQ;
     if (q && lastRes) void ask(q, lastChip, true);
   };
-  window.addEventListener('map:mode', onMapMode);
+  window.addEventListener('map:mode', onMapMode, { signal });
   let lastRes: Result | null = null;
   setMode('vector', false);
 
@@ -165,10 +229,12 @@ export function initBot(root: HTMLElement) {
   async function streamAnswer(q: string, res: Result, my: number) {
     ctrl?.abort();
     ctrl = new AbortController();
+    const token = await turnstileToken();
+    if (my !== run) return;
     const body = make('p', 'streamed');
     answer.replaceChildren(body);
     let text = '';
-    const r = await fetch(BOT_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: q, chunkIds: res.chunkIds, mode: res.mode }), signal: ctrl.signal });
+    const r = await fetch(BOT_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: q, chunkIds: res.chunkIds, mode: res.mode, ...(token ? { turnstileToken: token } : {}) }), signal: ctrl.signal });
     if (r.status === 429) { const j = await r.json().catch(() => ({})); throw Object.assign(new Error(j.message || 'limit'), { limit: true }); }
     if (!r.ok || !r.body) throw new Error(`answer service returned ${r.status}`);
     const sse = (r.headers.get('content-type') || '').includes('text/event-stream');
@@ -197,6 +263,8 @@ export function initBot(root: HTMLElement) {
 
   // ----- ask -----
   async function ask(q: string, chip?: HTMLButtonElement, rerun = false) {
+    ctrl?.abort(); // a new question or chip cancels any answer still streaming
+    ctrl = null;
     const my = ++run;
     lastQ = q;
     lastChip = chip;
@@ -223,7 +291,7 @@ export function initBot(root: HTMLElement) {
     }
     if (my !== run) return;
     lastRes = res;
-    if (res.space === 'hash' && retrieval.meta?.embedder === 'minilm') setStatus(offlineMsg, true);
+    if (res.space === 'hash' && retrieval.meta?.embedder === 'minilm') setStatus(retrieval.embedder.state === 'loading' ? fallbackMsg : offlineMsg, true);
     emitQuery({ mode, phase: 'done', query: q, queryPoint: res.queryPoint, hits: res.mapHits, edges: res.edges });
     renderHits(res);
     if (!chip) {
@@ -241,17 +309,16 @@ export function initBot(root: HTMLElement) {
     if (my === run) root.removeAttribute('aria-busy');
   }
 
-  root.querySelectorAll<HTMLButtonElement>('[data-chip]').forEach((b) => b.addEventListener('click', () => { input.value = ''; void warm(); void ask(b.dataset.q ?? b.textContent ?? '', b); }));
-  form.addEventListener('submit', (e) => { e.preventDefault(); const q = input.value.trim(); if (q) { void warm(); void ask(q); } });
+  root.querySelectorAll<HTMLButtonElement>('[data-chip]').forEach((b) => b.addEventListener('click', () => { input.value = ''; void warm(); void ask(b.dataset.q ?? b.textContent ?? '', b); }, { signal }));
+  form.addEventListener('submit', (e) => { e.preventDefault(); const q = input.value.trim(); if (q) { void warm(); void ask(q); } }, { signal });
   el<HTMLButtonElement>(root, '[data-clear]').addEventListener('click', () => {
     run++; ctrl?.abort(); input.value = ''; lastQ = ''; lastRes = null;
     answer.replaceChildren(); hitsEl.replaceChildren(); hitsTitle.textContent = ''; sel.hidden = true; root.removeAttribute('aria-busy');
     emitClear(); input.focus();
-  });
+  }, { signal });
 
   // ----- a node clicked on the map -----
   window.addEventListener('map:select', async (ev) => {
-    if (!root.isConnected) return;
     try { await retrieval.load(); } catch { return; }
     const g = retrieval.info(ev.detail.id);
     if (!g) return;
@@ -260,5 +327,5 @@ export function initBot(root: HTMLElement) {
     if (g.summary) sel.append(make('p', '', g.summary));
     if (g.url) { const a = make('a', 'btn', `Open ${g.title}`); a.href = g.url; sel.append(a); }
     sel.tabIndex = -1;
-  });
+  }, { signal });
 }

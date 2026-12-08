@@ -47,7 +47,7 @@ export function initBackground(): void {
   const rand = rng(20260101);
 
   const renderer = makeRenderer(canvas, { antialias: false });
-  const dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2);
+  const dpr = 1; // a soft backdrop: one canvas pixel per CSS pixel keeps the fill cost low
   renderer.setPixelRatio(dpr);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
@@ -172,11 +172,15 @@ export function initBackground(): void {
   };
 
   // ---- loop
-  let raf = 0, last = 0, running = false, hidden = document.hidden, tSec = 0;
+  // 30 fps while the scroll/morph is settling, a slow ~8 fps drift when nothing changes, none when hidden.
+  const ACTIVE_MS = 1000 / 30, IDLE_MS = 125;
+  let raf = 0, timer = 0, last = 0, running = false, hidden = document.hidden, tSec = 0, lastDraw = 0;
   function frame(now: number) {
     raf = 0;
     if (hidden) { running = false; return; }
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+    if (now - lastDraw < ACTIVE_MS - 2) { raf = requestAnimationFrame(frame); return; }
+    lastDraw = now;
+    const dt = Math.min(0.25, (now - last) / 1000 || 0.033); last = now;
     tSec += reduced ? 0 : dt;
     // scroll-driven morph
     uniforms.uM.value = damp(uniforms.uM.value, mTarget, reduced ? 100 : 3.2, dt);
@@ -193,12 +197,16 @@ export function initBackground(): void {
     pts.rotation.x = 0.08 + sheet * 0.75 + py * 0.15;
     pts.position.y = 0;
     renderer.render(scene, camera);
-    const settled = Math.abs(uniforms.uM.value - mTarget) < 0.002 && assemble >= 1 && sparkT === 0;
+    const settled = Math.abs(uniforms.uM.value - mTarget) < 0.002 && Math.abs(uniforms.uOpacity.value - opTarget) < 0.002
+      && assemble >= 1 && assembleTarget >= 1 && sparkT === 0 && Math.abs(px - tx) < 0.002 && Math.abs(py - ty) < 0.002;
     if (reduced && settled) { running = false; return; }
-    raf = requestAnimationFrame(frame);
+    if (settled) timer = window.setTimeout(() => { timer = 0; raf = requestAnimationFrame(frame); }, IDLE_MS);
+    else raf = requestAnimationFrame(frame);
   }
   function wake() {
-    if (running || hidden) return;
+    if (hidden) return;
+    if (timer) { clearTimeout(timer); timer = 0; } // leave the idle drift for the 30 fps path
+    if (raf) return;
     running = true; last = performance.now();
     raf = requestAnimationFrame(frame);
   }
@@ -229,8 +237,15 @@ export function initBackground(): void {
   wake();
 
   // The background is persisted across navigations, so it is only torn down with the page itself.
-  window.addEventListener('pagehide', () => {
-    cancelAnimationFrame(raf); ro.disconnect();
+  // A page entering the back/forward cache is kept alive and simply paused; it resumes on pageshow.
+  window.addEventListener('pagehide', (e) => {
+    cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); timer = 0; running = false;
+    if (e.persisted) return;
+    ro.disconnect();
     disposeScene(scene); disposeRenderer(renderer);
-  }, { once: true });
+  });
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    hidden = document.hidden; resize(); measure(); readScroll(); wake();
+  });
 }

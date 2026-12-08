@@ -11,10 +11,10 @@ edges:
   - { rel: learned, to: music-theory }
   - { rel: inspired-by, to: aetheria }
 facts:
-  - "Yash got into lo-fi music in school by wondering how it is made, then installing FL Studio."
-  - "He first made tracks by ear, with no music theory."
-  - "He now has a MIDI controller and is learning music theory one chord at a time."
-  - "His own tracks are coming soon."
+  - "Got into lo-fi music in school by wondering how it is made, then installing FL Studio."
+  - "First made tracks by ear, with no music theory."
+  - "Has a MIDI controller and is learning music theory one chord at a time."
+  - "Own tracks are coming soon."
 chat: { priority: low }
 ---
 
@@ -38,11 +38,9 @@ It reminds me of how I learn engineering. You can paste code that works and neve
 
 ## Learning log
 
-A short, honest log. Not a highlight reel.
+Learning log: entries land here as I go.
 
-- **Done:** major and minor triads in every key, mostly without looking.
-- **Now:** chord inversions, so the chords move smoothly instead of jumping around the keyboard.
-- **Next:** seventh chords, the warm ones lo-fi leans on.
+- **Now:** learning music theory on a MIDI controller.
 
 ## Tracks
 
@@ -50,4 +48,4 @@ My own tracks are coming soon. I would rather release something small that I fin
 
 ## Why it is on a tech site
 
-Because it is the same loop as everything else here. Listen, try, fail, learn the name of what went wrong, try again. And I built a small lo-fi radio into a forest workspace for the same reason: it is the music I work to.
+Because it is the same loop as everything else here. Listen, try, fail, learn the name of what went wrong, try again. And Aetheria, my forest workspace, has a lo-fi focus radio for the same reason: it is the music I work to.

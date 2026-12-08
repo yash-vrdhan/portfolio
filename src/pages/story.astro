@@ -52,8 +52,9 @@ import { MILESTONES } from '../data/story';
   .more { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; }
   @media (max-width: 900px) {
     .split { grid-template-columns: minmax(0, 1fr); }
-    .sticky { order: -1; top: 60px; height: 40svh; min-height: 300px; z-index: 3; }
-    .step { min-height: 50vh; opacity: .75; }
+    /* a short, opaque strip: the active step's text always stays readable beneath it */
+    .sticky { order: -1; top: 56px; height: 35svh; min-height: 220px; max-height: 340px; z-index: 3; background: var(--bg); padding: 6px 0 8px; margin-inline: calc(var(--pad, 16px) * -1); padding-inline: var(--pad, 16px); box-shadow: 0 10px 14px -8px var(--bg); }
+    .step { min-height: 50vh; opacity: .75; scroll-margin-top: calc(35svh + 80px); }
   }
   @media (prefers-reduced-motion: reduce) { .step { transition: none; } }
 </style>

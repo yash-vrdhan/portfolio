@@ -12,7 +12,7 @@ edges:
   - { rel: uses, to: kubernetes }
   - { rel: learned, to: kubernetes }
 facts:
-  - "Yash wrote and maintained Kubernetes manifests and deployment pipelines for AI services on Azure Kubernetes Service (AKS) at Cognida.ai."
+  - "Wrote and maintained Kubernetes manifests and deployment pipelines for AI services on Azure Kubernetes Service (AKS) at Cognida.ai."
   - "The aim was that an AI service deploys the same way every time, from a pipeline, with the configuration kept in version control."
 chat: { priority: low }
 ---

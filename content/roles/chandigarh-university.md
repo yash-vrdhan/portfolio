@@ -14,8 +14,8 @@ edges:
   - { rel: led-to, to: college-projects }
   - { rel: led-to, to: cognida-intern }
 facts:
-  - "Yash studied for a Bachelor of Engineering in Computer Science Engineering at Chandigarh University, Mohali, from August 2021 to June 2025."
-  - "His CGPA was 8.54."
+  - "Studied for a Bachelor of Engineering in Computer Science Engineering at Chandigarh University, Mohali, from August 2021 to June 2025."
+  - "CGPA 8.54."
   - "During college he earned the IBM Full Stack Software Developer certificate (2023) and the NPTEL Social Network ELITE certificate from IIT Madras (2024)."
   - "College projects include Poshan, Tripti-poshan, EcoGuard and a HealthCare site."
 chat: { priority: normal }
@@ -33,7 +33,7 @@ On a graph of my skills against time, this is where the loss is highest. I did n
 
 ## What it gave me
 
-Not the syllabus, mostly. It gave me four years of time to try things, break them, and decide what I wanted to spend my days on. By the last year, that was clear: backend systems and AI that has to work in production.
+Not the syllabus, mostly. It gave me four years of time to try things, break them, and decide what I wanted to spend my days on. By the last year, that was clear: backend systems and AI systems that have to keep working.
 
 In January 2025, before I graduated, I started as an intern at Cognida.ai.
 

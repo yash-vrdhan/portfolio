@@ -13,7 +13,8 @@ export function grad(x: number, z: number): [number, number] {
   return [(loss(x + h, z) - loss(x - h, z)) / (2 * h), (loss(x, z + h) - loss(x, z - h)) / (2 * h)];
 }
 
-export interface PathPoint { x: number; z: number; l: number }
+/** `s` is the (fractional) gradient step a resampled point corresponds to. */
+export interface PathPoint { x: number; z: number; l: number; s?: number }
 
 /** Momentum gradient descent from a high-loss start; returns the visited points. */
 export function descentPath(steps = 260, lr = 0.05, beta = 0.9): PathPoint[] {
@@ -44,19 +45,26 @@ export function resample(pts: PathPoint[], n: number): PathPoint[] {
     const f = (d - cum[j - 1]) / span;
     const x = pts[j - 1].x + (pts[j].x - pts[j - 1].x) * f;
     const z = pts[j - 1].z + (pts[j].z - pts[j - 1].z) * f;
-    out.push({ x, z, l: loss(x, z) });
+    out.push({ x, z, l: loss(x, z), s: j - 1 + f });
   }
   return out;
 }
 
+export const DEFAULT_LR = 0.05;
+export interface Descent { raw: PathPoint[]; path: PathPoint[] }
+
+/** Runs the momentum descent for a learning rate and trims the tail once the loss has settled. */
+export function simulate(lr = DEFAULT_LR): Descent {
+  const all = descentPath(400, lr);
+  const settled = all[all.length - 1].l;
+  let end = all.length - 1;
+  while (end > 20 && Math.abs(all[end].l - settled) < 0.02) end--;
+  end = Math.min(all.length - 1, end + 10);
+  const raw = all.slice(0, end + 1);
+  return { raw, path: resample(raw, 240) };
+}
+
 let cached: PathPoint[] | null = null;
 export function getPath(): PathPoint[] {
-  if (!cached) {
-    // trim the tail once the ball has effectively stopped
-    const raw = descentPath();
-    let end = raw.length - 1;
-    while (end > 20 && Math.hypot(raw[end].x - raw[end - 1].x, raw[end].z - raw[end - 1].z) < 1e-3) end--;
-    cached = resample(raw.slice(0, end + 1), 240);
-  }
-  return cached;
+  return (cached ??= simulate().path);
 }

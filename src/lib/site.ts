@@ -16,7 +16,7 @@ export const CLUSTER_COLOR: Record<string, string> = {
 };
 
 export const CLUSTER_LABEL: Record<string, string> = {
-  agents: 'Agents in production',
+  agents: 'Agent systems',
   graphs: 'Knowledge graphs',
   systems: 'Systems from scratch',
   sidequests: 'Side quests',

@@ -46,6 +46,8 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); }
 p { text-wrap: pretty; }
 .wrap { max-width: var(--maxw); margin: 0 auto; }
 .band { position: relative; z-index: 1; padding: clamp(32px, 6vw, 88px) var(--pad); }
+/* glow pages: the band starts under the (overlapping) header, so keep its content clear of it */
+.band.world { padding-top: calc(var(--hdr-h, 64px) + clamp(24px, 4vw, 64px)); }
 .role { margin: 0 0 10px; color: var(--teal); font-size: 15px; font-weight: 500; }
 .lede { max-width: 46em; color: var(--ink-2); font-size: 17px; margin: 0 0 20px; }
 .lede em, .hl { color: var(--yel); font-style: normal; }

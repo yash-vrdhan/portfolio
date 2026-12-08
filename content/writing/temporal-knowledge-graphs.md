@@ -23,7 +23,7 @@ Here is a small question that breaks many knowledge graphs.
 
 *"Who was the account manager for this customer in March?"*
 
-Your graph says: `Customer A --managed-by--> Priya`. That is true today. In March it was Rahul. A graph that stores only the latest value will answer "Priya" with full confidence, and it will be wrong.
+Your graph says: `Service A --owned-by--> Team Y`. That is true today. In March it was Team X. A graph that stores only the latest value will answer "Team Y" with full confidence, and it will be wrong.
 
 This post is about why that happens, and how to fix it. I have worked on this kind of system, and I will keep this general. The ideas apply to any graph built from data that keeps changing.
 
@@ -32,10 +32,10 @@ This post is about why that happens, and how to fix it. I have worked on this ki
 A plain knowledge graph stores triples:
 
 ```
-(Customer A) --managed-by--> (Priya)
+(Service A) --owned-by--> (Team Y)
 ```
 
-It is a snapshot. When Rahul hands over to Priya, the easy thing to do is overwrite the edge. The graph is now "correct" and the history is gone.
+It is a snapshot. When Team X hands over to Team Y, the easy thing to do is overwrite the edge. The graph is now "correct" and the history is gone.
 
 For many questions, that is fine. For some it is a quiet disaster:
 
@@ -49,7 +49,7 @@ If the question has "was", "then" or "changed" in it, you need time.
 
 This is the part people mix up, so let me separate them.
 
-- **Valid time:** when the fact was true *in the world*. Rahul managed the account from January to May.
+- **Valid time:** when the fact was true *in the world*. Team X owned the service from January to May.
 - **Record time:** when *the system learned* about it. We might only read the handover email in June.
 
 Most real systems need both. Valid time answers "what was true then". Record time answers "what did we know then", which matters for audits.
@@ -59,8 +59,8 @@ Most real systems need both. Valid time answers "what was true then". Record tim
 Instead of overwriting, give each edge an interval.
 
 ```
-(Customer A) --managed-by--> (Rahul)   valid: 2026-01-01 .. 2026-05-14
-(Customer A) --managed-by--> (Priya)   valid: 2026-05-14 .. now
+(Service A) --owned-by--> (Team X)   valid: 2026-01-01 .. 2026-05-14
+(Service A) --owned-by--> (Team Y)   valid: 2026-05-14 .. now
 ```
 
 When new information contradicts an old fact, you do not delete the old one. You **close its interval** and open a new one. Now the question "who was the manager in March?" is a filter: find the edge whose interval contains March.
@@ -74,7 +74,7 @@ Data does not arrive once. It arrives forever. If every new document means rebui
 So updates must be **incremental**. When a new document comes in:
 
 1. **Extract** candidate entities and relations from it, usually with an LLM.
-2. **Resolve** each candidate against the existing graph. Is "R. Kumar" the same node as "Rahul Kumar"? Without this, you collect duplicates.
+2. **Resolve** each candidate against the existing graph. Is "T. X" the same node as "Team X Ops"? Without this, you collect duplicates.
 3. **Compare** each new fact to what is already there. Three outcomes:
    - it repeats a fact you have (add a new source, nothing else),
    - it adds something new (new edge),

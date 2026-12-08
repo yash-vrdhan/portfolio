@@ -96,7 +96,7 @@ On the internet, certificate authorities answer this. In a peer-to-peer app on a
 - Next time, the keys must match.
 - If they change, GhostChat refuses automated messaging and warns you.
 
-TOFU is not perfect. If an attacker is there on the *first* contact, you pin the wrong key. But it removes the quiet attack, where a key is swapped later and nobody notices. That is the attack I had written into my first version, by accident: when a peer's key changed, I simply overwrote it.
+TOFU is not perfect. If an attacker is there on the *first* contact, you pin the wrong key. But it removes the quiet attack, where a key is swapped later and nobody notices. That is why a changed key raises a loud warning and is never silently replaced.
 
 A related fix: my first discovery beacons were plain JSON. Anyone could claim to be "alice" and give their own keys. Now each beacon is signed with Ed25519 over a canonical string of its fields, and a bad signature is dropped.
 
@@ -104,7 +104,7 @@ A related fix: my first discovery beacons were plain JSON. Anyone could claim to
 
 **TCP is not a message bus.** `recv()` does not return one message. It returns some bytes. So every message has a 4-byte length prefix. And the receiver rejects anything over 64 KB before allocating memory, so a hostile peer cannot ask for a gigabyte.
 
-**A tag that ate the sender.** The TUI uses Rich markup. `[#general | @bob]` looked like a color tag to the parser, which dropped it, and the sender name vanished. I now escape every dynamic string.
+**A tag that ate the sender.** The TUI uses Rich markup. `[#general | @bob]` looked like a colour tag to the parser, which dropped it, and the sender name vanished. I now escape every dynamic string.
 
 ## What is still weak
 

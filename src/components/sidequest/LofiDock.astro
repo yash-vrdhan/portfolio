@@ -5,7 +5,7 @@
   <div class="vid" data-lofi-video></div>
   <div class="chip">
     <canvas class="viz" width="64" height="28" aria-hidden="true"></canvas>
-    <a class="np" href="/side-quests/lofi/" aria-label="Open the lo-fi page"><span class="lab">now playing</span><span class="name" data-name>Chalkboard beats</span></a>
+    <a class="np" href="/side-quests/lofi/" aria-label="Open the lo-fi page"><span class="lab" data-lab>now playing</span><span class="name" data-name>Chalkboard beats</span></a>
     <button type="button" class="b" data-act="toggle" aria-label="Pause">Pause</button>
     <button type="button" class="b" data-act="vid" aria-label="Hide video" hidden>Video</button>
     <button type="button" class="b x" data-act="stop" aria-label="Stop and close">&#10005;</button>
@@ -22,8 +22,10 @@
   const vidBtn = dock.querySelector<HTMLButtonElement>('[data-act=vid]')!;
   const name = dock.querySelector<HTMLElement>('[data-name]')!;
   const vid = dock.querySelector<HTMLElement>('[data-lofi-video]')!;
+  const lab = dock.querySelector<HTMLElement>('[data-lab]')!;
   let raf = 0;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // The visualiser only runs while something is playing; paused, it draws one flat frame and stops.
   function loop() {
     drawBars(cv, lofi.levels(10));
     raf = reduce ? window.setTimeout(loop, 200) as unknown as number : requestAnimationFrame(loop);
@@ -33,13 +35,16 @@
     dock.dataset.source = s.source;
     dock.dataset.playing = String(s.playing);
     name.textContent = s.source === 'synth' ? 'Chalkboard beats' : 'Lofi stream';
+    lab.textContent = s.source === 'synth' ? 'generated loop' : 'now playing';
+    name.title = s.source === 'synth' ? 'A generated loop (my own tracks are coming soon)' : 'Live lo-fi stream from YouTube';
     toggle.textContent = s.playing ? 'Pause' : 'Play';
     toggle.setAttribute('aria-label', s.playing ? 'Pause' : 'Play');
     vidBtn.hidden = s.source !== 'stream';
     vid.classList.toggle('off', s.source !== 'stream' || !s.videoShown);
     vidBtn.textContent = s.videoShown ? 'Hide video' : 'Show video';
     cancelAnimationFrame(raf); clearTimeout(raf);
-    if (s.started) loop();
+    if (s.started && s.playing) loop();
+    else if (s.started) drawBars(cv, new Array(10).fill(0));
   });
   toggle.addEventListener('click', () => lofi.toggle());
   vidBtn.addEventListener('click', () => lofi.showVideo(!lofi.state.videoShown));
@@ -49,6 +54,8 @@
 <style>
   .dock { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 32px); }
   .dock[hidden] { display: none; }
+  /* the lo-fi page has its own full player; LofiPlayer sets this flag while it is on screen */
+  :global(html[data-lofi-page]) .dock { display: none; }
   .chip { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border: 1px solid var(--org); border-radius: 99px; background: rgba(22, 24, 29, .94); backdrop-filter: blur(8px); box-shadow: 0 6px 24px rgba(0, 0, 0, .45); }
   .viz { width: 52px; height: 26px; }
   .np { display: flex; flex-direction: column; line-height: 1.15; text-decoration: none; color: var(--ink); }

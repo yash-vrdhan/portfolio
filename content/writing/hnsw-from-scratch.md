@@ -1,7 +1,7 @@
 ---
 title: "HNSW from scratch: what I learned building Lattice"
 summary: "I built a vector search engine in C++ with an exact index first, then HNSW, then compiled it to WebAssembly. Here is what the knobs M and ef really do, what the benchmark says, and what surprised me."
-date: 2026-11-28
+date: 2026-12-06
 cluster: writing
 readingMinutes: 9
 featured: true

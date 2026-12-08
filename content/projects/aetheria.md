@@ -28,7 +28,7 @@ chat: { priority: low }
 
 Most of my work is backend: agents, retrieval, protocols. You cannot see it. I wanted a project where the result is on screen, and where taste matters as much as correctness.
 
-Aetheria is a calm place to work. A 3D forest with weather, a day and night cycle tied to your clock, and a few tools beside it: a focus timer, notes, a task board, and a layered sound mixer.
+Aetheria is a calm place to work. A 3D forest with weather, changing weather, and a few tools beside it: a focus timer, notes, a task board, and a layered sound mixer.
 
 ## What it does
 

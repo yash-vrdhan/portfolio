@@ -38,7 +38,17 @@ const nav = [
     <a class="skip sr-only" href="#main">Skip to content</a>
     <header class="top">
       <a href="/" class="brand cm" aria-label="Home">Yash Singh<span class="dot" aria-hidden="true">.</span></a>
-      <nav aria-label="Main">
+      <nav aria-label="Main" class="desk">
+        {nav.map(([href, label]) => (
+          <a href={href} aria-current={href !== '/#map' && path.startsWith(href) ? 'page' : undefined}>{label}</a>
+        ))}
+        <a href="#contact" class="hello">Say hello</a>
+      </nav>
+      <button type="button" class="menu-btn" aria-expanded="false" aria-controls="menu-sheet" data-menu-btn>
+        <span>Menu</span>
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 3.5h12M1 7h12M1 10.5h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+      </button>
+      <nav id="menu-sheet" class="sheet" aria-label="Menu" data-menu-sheet hidden>
         {nav.map(([href, label]) => (
           <a href={href} aria-current={href !== '/#map' && path.startsWith(href) ? 'page' : undefined}>{label}</a>
         ))}
@@ -62,13 +72,75 @@ const nav = [
     <LofiDock />
   </body>
 </html>
+<script>
+  // Compact menu (small screens) and the header tint. Header DOM is replaced on every navigation, so bind per page
+  // and tear down on astro:before-swap; the scroll listener is added once and never grows.
+  let life: AbortController | null = null;
+  function bindMenu() {
+    life?.abort();
+    const btn = document.querySelector<HTMLButtonElement>('[data-menu-btn]');
+    const sheet = document.querySelector<HTMLElement>('[data-menu-sheet]');
+    if (!btn || !sheet) return;
+    life = new AbortController();
+    const { signal } = life;
+    const links = () => [...sheet.querySelectorAll<HTMLAnchorElement>('a')];
+    const isOpen = () => !sheet.hidden;
+    const close = (refocus = false) => {
+      if (!isOpen()) return;
+      sheet.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      if (refocus) btn.focus();
+    };
+    const open = () => {
+      sheet.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      links()[0]?.focus();
+    };
+    btn.addEventListener('click', () => (isOpen() ? close(true) : open()), { signal });
+    sheet.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) close(); }, { signal });
+    document.addEventListener('keydown', (e) => {
+      if (!isOpen()) return;
+      if (e.key === 'Escape') { e.preventDefault(); close(true); return; }
+      if (e.key === 'Tab') {
+        // keep focus inside the button + sheet while it is open
+        const ring = [btn, ...links()];
+        const i = ring.indexOf(document.activeElement as HTMLElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); ring[ring.length - 1].focus(); }
+        else if (!e.shiftKey && i === ring.length - 1) { e.preventDefault(); ring[0].focus(); }
+      }
+    }, { signal });
+    document.addEventListener('pointerdown', (e) => {
+      if (isOpen() && !sheet.contains(e.target as Node) && !btn.contains(e.target as Node)) close();
+    }, { signal });
+    matchMedia('(min-width: 641px)').addEventListener('change', (e) => { if (e.matches) close(); }, { signal });
+  }
+  document.addEventListener('astro:page-load', bindMenu);
+  document.addEventListener('astro:before-swap', () => life?.abort());
+
+  const tint = () => document.documentElement.toggleAttribute('data-scrolled', scrollY > 8);
+  addEventListener('scroll', tint, { passive: true });
+  document.addEventListener('astro:after-swap', tint);
+  tint();
+</script>
 <style>
+  :global(:root) { --hdr-h: 68px; }
   .top { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 14px var(--pad); background: linear-gradient(#16181df2, #16181dcc 70%, transparent); backdrop-filter: blur(6px); }
   .brand { font-size: 24px; text-decoration: none; }
   .brand .dot { color: var(--yel); }
-  nav { display: flex; flex-wrap: wrap; gap: 18px; font-size: 15px; align-items: center; }
-  nav a { text-decoration: none; color: var(--ink-2); }
-  nav a[aria-current='page'] { color: var(--yel); }
+  .desk { display: flex; flex-wrap: wrap; gap: 18px; font-size: 15px; align-items: center; }
+  .desk a, .sheet a { text-decoration: none; color: var(--ink-2); }
+  .desk a[aria-current='page'], .sheet a[aria-current='page'] { color: var(--yel); }
+  .menu-btn { display: none; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line-2); background: rgba(22, 24, 29, .6); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+  .menu-btn:hover, .menu-btn[aria-expanded='true'] { border-color: var(--yel); color: var(--yel); }
+  .sheet { position: absolute; right: 16px; top: calc(100% - 4px); z-index: 30; flex-direction: column; gap: 2px; min-width: 210px; padding: 8px; border: 1px solid var(--line-2); border-radius: 14px; background: #16181d; box-shadow: 0 14px 40px rgba(0, 0, 0, .55); font-size: 16px; }
+  .sheet[hidden] { display: none; }
+  .sheet a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; }
+  .sheet a:hover { background: #20242b; color: var(--yel); }
+  .sheet .hello { margin-top: 4px; border: 1px solid var(--line-2); border-radius: 10px; padding: 0 14px; }
+  /* Pages with a coloured glow (.world): let the glow start at the very top and pass behind the header.
+     The header is transparent until you scroll, so there is no hard edge under the nav. */
+  :global(body:has(.band.world)) .top { margin-bottom: calc(var(--hdr-h) * -1); background: transparent; backdrop-filter: none; transition: background .25s; }
+  :global(html[data-scrolled] body:has(.band.world)) .top { background: linear-gradient(#16181df2, #16181dcc 70%, transparent); backdrop-filter: blur(6px); }
   .hello { border: 1px solid var(--line-2); border-radius: 99px; padding: 6px 14px; color: var(--ink) !important; }
   .skip:focus { position: fixed; left: 12px; top: 12px; width: auto; height: auto; clip: auto; z-index: 99; background: var(--bg); padding: 8px 12px; }
   .foot { position: relative; z-index: 1; border-top: 1px solid var(--line); background: rgba(22, 24, 29, 0.94); padding: 40px var(--pad) 56px; }
@@ -80,8 +152,9 @@ const nav = [
   @media (max-width: 640px) {
     .top { position: relative; flex-wrap: nowrap; gap: 10px; padding: 12px 16px; }
     .brand { font-size: 20px; flex: none; }
-    nav { flex-wrap: nowrap; overflow-x: auto; gap: 14px; font-size: 14px; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 16px; }
-    nav a { white-space: nowrap; }
-    .hello { display: none; }
+    :global(:root) { --hdr-h: 58px; }
+    .top { justify-content: space-between; }
+    .desk { display: none; }
+    .menu-btn { display: inline-flex; }
   }
 </style>

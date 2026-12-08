@@ -2,13 +2,13 @@
 // `nodes` are node ids; build-index.mjs checks that each one exists and fails the build if not.
 export const SUGGESTED = [
   {
-    q: 'Has he shipped agents to production?',
-    a: 'Yes. At Cognida.ai he built an agentic multimodal RAG workflow and a multi-agent system, and wrote the Kubernetes manifests and pipelines that run on AKS. With a team of four he also took 2nd runner-up at GDG Agentathon 2025 with A.G.E.N.T., where he wrote the Google ADK orchestration, the PDF pipeline and the execution logging.',
+    q: 'Has he built real agent systems?',
+    a: 'Yes. At Cognida.ai he built an agentic multimodal RAG workflow and a multi-agent system, and wrote the Kubernetes manifests and pipelines for deploying AI services on AKS. His team of four also took 2nd runner-up at GDG Agentathon 2025 with A.G.E.N.T.; he wrote the Google ADK orchestration, the PDF pipeline and the execution logging.',
     nodes: ['cognida-agentic-rag', 'cognida-multi-agent', 'agent'],
   },
   {
     q: 'Can he go low level?',
-    a: 'Yes. Lattice is a C++17 vector search engine with Flat and HNSW indexes, persistence and a plain C API, compiled to a 93 KB (gzipped) WebAssembly module. On SIFT 100k, HNSW reaches recall@10 of 0.984 at 14,038 QPS, 25.7x Flat. GhostChat adds signed UDP discovery and end-to-end crypto over raw sockets.',
+    a: 'Yes. Lattice is a C++17 vector search engine with Flat and HNSW indexes, persistence and a plain C API, compiled to a 93 KB (gzipped) WebAssembly module. On SIFT 100k, HNSW reaches recall@10 of 0.984 at 14,038 QPS, 25.7x Flat. GhostChat adds signed UDP discovery and end-to-end crypto over UDP and TCP.',
     nodes: ['lattice', 'ghostchat'],
   },
   {

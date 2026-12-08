@@ -149,6 +149,7 @@ export const scenes: Record<string, () => Scene> = {
   'rag-patterns'() {
     const c = new Chalk(17, 860, 460);
     const panel = (x: number, y: number, title: string, sub: string, col: string) => {
+      c.group(); // each panel draws when it scrolls into view
       c.box(x, y, 390, 190, { c: mute, w: 2 });
       c.text(x + 16, y + 30, title, { size: 22, c: col });
       c.text(x + 16, y + 176, sub, { size: 15, c: mute, sans: true });
@@ -175,6 +176,7 @@ export const scenes: Record<string, () => Scene> = {
     c.box(565, 345, 90, 60, { c: yel, w: 2.4 });
     c.poly([[600, 292], [590, 320], [606, 332], [596, 350]], { c: red, w: 2.4 });
     c.text(740, 350, '?', { size: 46, c: yel, anchor: 'middle' });
+    c.group();
     c.text(430, 450, 'pick the pattern from the problem, then tune the model', { anchor: 'middle', size: 18, c: ink });
     return { svg: c.svg('Four small panels: search, relationships, workflow and assumptions, each paired with a kind of RAG'), caption: 'Four kinds of problem, four kinds of RAG. Most failures are a mismatch between the two.', label: 'rag-patterns', w: 860, h: 460 };
   },

@@ -26,7 +26,7 @@ let idx = 0;
     </div>
 
     <p class="eq cm" aria-label="me equals the argmin over theta of L of what I can build, what I want to build">
-      <span class="eq-in" aria-hidden="true"><i>me</i> = argmin<sub><i>θ</i></sub> <i>L</i>(<span class="hl">what I can build</span>, <span class="hl">what I want to build</span>)</span>
+      <span class="eq-in" aria-hidden="true"><span class="nb"><i>me</i> = argmin<sub><i>θ</i></sub> <i>L</i>(<span class="hl">what I can build</span>,</span> <span class="nb"><span class="hl">what I want to build</span>)</span></span>
     </p>
 
     <p class="role">{SITE.role}</p>
@@ -64,8 +64,9 @@ let idx = 0;
   .yhat .tick { position: absolute; left: 85%; top: -16px; width: 1px; height: 14px; background: var(--yel); opacity: .7; }
   @keyframes rise { from { opacity: 0; transform: translate(-85%, 8px); } to { opacity: 1; transform: translate(-85%, 0); } }
 
-  .eq { margin: clamp(30px, 4vw, 48px) 0 22px; font-size: clamp(18px, 2.6vw, 30px); color: var(--ink-2); line-height: 1.4; }
+  .eq { margin: clamp(40px, 4vw, 48px) 0 22px; font-size: clamp(18px, 2.6vw, 30px); color: var(--ink-2); line-height: 1.4; }
   .eq-in { display: inline-block; animation: wipe 1.9s steps(46) 2.9s both; }
+  .eq .nb { white-space: nowrap; }
   .eq i { font-style: italic; }
   .eq sub { font-size: .65em; }
   .eq .hl { color: var(--yel); }

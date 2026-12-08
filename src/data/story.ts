@@ -69,7 +69,7 @@ export const MILESTONES: Milestone[] = [
     short: 'Agentathon',
     title: 'GDG Agentathon, 2nd runner-up',
     body:
-      'With a team of four I built A.G.E.N.T., a multi-agent audit pipeline on Google ADK. My part was the orchestration, the PDF pipeline and the execution logs that make each decision traceable.',
+      'My team of four built A.G.E.N.T., a multi-agent audit pipeline on Google ADK; I wrote the ADK orchestration, the PDF pipeline and the execution logs that make each decision traceable.',
     learned: ['Orchestration', 'Evidence trails', 'Team delivery'],
     href: '/projects/agent/',
     linkLabel: 'Open the project',

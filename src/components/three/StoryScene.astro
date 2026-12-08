@@ -5,12 +5,27 @@ const { mode = 'panel' } = Astro.props;
 const first = MILESTONES[0];
 ---
 <div class="story" data-story data-story-mode={mode}>
+  <div class="story-main">
   <div class="story-stage" role="group" aria-label="Loss surface with my career as a gradient descent path. Use the arrow keys to move between steps.">
     <canvas class="story-canvas" aria-hidden="true"></canvas>
     <div class="story-labels"></div>
     <p class="story-loss cm" aria-hidden="true">loss <b>2.68</b><span class="bar"><i></i></span></p>
     <p class="story-step cm" aria-hidden="true">Step 1 of {MILESTONES.length}</p>
     <div class="story-dots" role="group" aria-label="Steps"></div>
+  </div>
+  {mode === 'panel' && (
+    <div class="story-lab">
+      <div class="lab-ctl">
+        <label class="lab-k cm">learning rate <i>&eta;</i>
+          <input type="range" class="lab-range" data-lr min="0.02" max="0.3" step="0.01" value="0.05" aria-label="Learning rate eta, from 0.02 to 0.3" />
+        </label>
+        <output class="lab-val cm" data-lr-val>0.05</output>
+        <button type="button" class="btn lab-reset" data-lr-reset>Reset</button>
+      </div>
+      <canvas class="story-plot" aria-hidden="true"></canvas>
+      <p class="sr-only" role="status" data-lr-live></p>
+    </div>
+  )}
   </div>
 
   {mode === 'panel' && (
@@ -46,18 +61,21 @@ const first = MILESTONES[0];
 <style>
   .story { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
   .story[data-story-mode='scroll'] { display: block; height: 100%; }
-  .story-stage { position: relative; min-height: 460px; border: 1px solid var(--line-2); border-radius: var(--radius); overflow: hidden; background: radial-gradient(110% 90% at 50% 35%, #1e232b 0%, var(--board) 60%, #14161a 100%); outline-offset: -3px; }
+  .story-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .story[data-story-mode='scroll'] .story-main { height: 100%; }
+  .story-stage { position: relative; flex: 1 1 auto; min-height: 460px; border: 1px solid var(--line-2); border-radius: var(--radius); overflow: hidden; background: radial-gradient(110% 90% at 50% 35%, #1e232b 0%, var(--board) 60%, #14161a 100%); outline-offset: -3px; }
   .story[data-story-mode='scroll'] .story-stage { height: 100%; min-height: 0; }
   .story-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
   .story-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
   .story :global(.sl) { position: absolute; left: 0; top: 0; white-space: nowrap; font-family: var(--serif); color: var(--ink); text-shadow: 0 0 4px var(--board), 0 0 8px var(--board); will-change: transform; margin: 0; padding: 0; background: none; border: 0; }
   .story :global(.sl-axis) { color: var(--mute); font-size: 15px; transform-origin: 0 0; translate: -50% -50%; }
-  .story :global(.sl-grad) { color: var(--yel); font-size: 20px; translate: -10% -100%; }
+  .story :global(.sl-grad) { color: var(--yel); font-size: 20px; translate: -10% -100%; transition: opacity .2s; }
   .story :global(.sl-mark) { pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 6px; translate: -13px -100%; font-size: 14px; color: var(--ink); min-height: 28px; }
   .story :global(.sl-mark b) { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #8b919b; background: var(--board); font: 500 13px/1 var(--sans); color: var(--ink-2); flex: none; }
   .story :global(.sl-mark span) { display: none; background: rgba(22,24,29,.85); padding: 2px 8px; border-radius: 99px; font-size: 14px; }
   .story :global(.sl-mark em) { font-style: normal; color: var(--mute); margin-right: 2px; }
   .story :global(.sl-mark.reached b) { border-color: var(--pcol, var(--blue)); color: var(--ink); }
+  .story :global(.sl-mark.on) { z-index: 2; }
   .story :global(.sl-mark.on span) { display: inline; }
   .story :global(.sl-mark.on b) { background: var(--yel); border-color: var(--yel); color: #16181d; transform: scale(1.18); }
   .story :global(.sl-mark.on span) { color: var(--yel); border: 1px solid #f7d96f66; }
@@ -74,6 +92,15 @@ const first = MILESTONES[0];
   .story-dots :global(.sdot[aria-current='step'] span) { background: var(--yel); border-color: var(--yel); transform: scale(1.5); }
   .story-dots :global(.sdot:hover span) { border-color: var(--yel); }
 
+  .story-lab { display: none; border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--board); padding: 8px 14px 6px; }
+  .story:global(.is-3d) .story-lab { display: block; }
+  .lab-ctl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .lab-k { display: flex; align-items: center; gap: 10px; font-size: 18px; color: var(--ink-2); flex: 1 1 260px; min-width: 0; }
+  .lab-k i { color: var(--yel); }
+  .lab-range { flex: 1; min-width: 90px; accent-color: var(--yel); height: 28px; cursor: pointer; }
+  .lab-val { min-width: 2.4em; color: var(--yel); font-size: 18px; font-variant-numeric: tabular-nums; }
+  .lab-reset { min-height: 34px; padding: 4px 14px; font-size: 14px; }
+  .story-plot { display: block; width: 100%; height: 92px; }
   .story-panel { display: none; flex-direction: column; gap: 0; padding: 22px 22px 20px; border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--panel); border-top: 3px solid var(--pc, var(--blue)); }
   .story:global(.is-3d) .story-panel { display: flex; }
   .sp-when { margin: 0 0 4px; font-size: 20px; color: var(--pc, var(--blue)); }
@@ -95,5 +122,6 @@ const first = MILESTONES[0];
   .story:global(.is-3d) .story-fallback { display: none; }
   .story:not(:global(.is-3d)) .story-stage { display: none; }
   @media (max-width: 900px) { .story { grid-template-columns: minmax(0, 1fr); } .story-stage { min-height: 400px; } }
-  @media (max-width: 480px) { .story-step { display: none; } .story-stage { min-height: 360px; } }
+  @media (max-width: 900px) { .story[data-story-mode='scroll'] .story-loss { display: none; } }
+  @media (max-width: 480px) { .story-step { display: none; } .story-stage { min-height: 360px; } .story[data-story-mode='scroll'] .story-stage { min-height: 0; } .story-dots :global(.sdot) { height: 36px; width: 28px; } .story-plot { height: 84px; } }
 </style>

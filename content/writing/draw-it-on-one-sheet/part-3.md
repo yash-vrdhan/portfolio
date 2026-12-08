@@ -100,7 +100,7 @@ Here is the move I like most. You do not have to choose between a workflow and a
 
 The sheet is still there. Five of the boxes are deterministic or single calls. One box contains a loop. The agent has freedom where the path is genuinely unknown, and nowhere else.
 
-This is how A.G.E.N.T. is shaped. The root is a fixed sequence. Research, the step where the path depends on what the web returns, is the one that needs judgment. Validation and research run in parallel because they do not depend on each other, and I could draw that.
+This is how my team's A.G.E.N.T. is shaped. The root is a fixed sequence. Research is a web-search agent, the one step where the path depends on what the web returns. It runs in parallel with validation inside a ParallelAgent, because the two do not depend on each other, and it is a bounded step, not an open loop. Everything around it, I could draw.
 
 ## Signs you picked a loop too early
 

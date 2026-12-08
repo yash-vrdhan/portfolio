@@ -25,7 +25,7 @@ facts:
   - "Private channel keys are derived from a passphrase with PBKDF2-HMAC-SHA256. Relaying nodes can pass ciphertext along without reading it."
   - "The originator signs each gossip message, so a relay cannot change it without the signature failing."
   - "The terminal UI is built with Textual. There are 31 automated unit, integration and UI tests."
-  - "A real bug: Rich markup treated a channel name like #general as a color tag and dropped the sender name. Fixed by escaping all dynamic text."
+  - "A real bug: Rich markup treated a channel name like #general as a colour tag and dropped the sender name. Fixed by escaping all dynamic text."
 chat: { priority: normal }
 ---
 
@@ -58,7 +58,7 @@ The full story is in the blog post on gossip and E2E.
 
 - **Mutual connection races.** If two peers dial each other at the same moment, you get two sockets. I break the tie by comparing peer ids.
 - **A terminal that does not clobber your typing.** Plain `input()` breaks when messages arrive. Textual solved it with a separate input dock.
-- **A funny bug.** In Rich, `[#general | @bob]` looks like a color tag, so the sender vanished. Escaping every dynamic string fixed it.
+- **A funny bug.** In Rich, `[#general | @bob]` looks like a colour tag, so the sender vanished. Escaping every dynamic string fixed it.
 
 ## What's next
 

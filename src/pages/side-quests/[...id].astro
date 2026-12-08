@@ -19,9 +19,9 @@ const defaults: Record<string, string> = { naruto: 'naruto-curve', 'attack-on-ti
 const hero = d.kind === 'music' ? undefined : (markers[0] ?? defaults[e.id]);
 const anime = d.kind === 'anime';
 const watch = [
-  { id: 'naruto', title: 'Naruto', why: 'The origin. A kid who is last in class and refuses to read that as the end of the story.', status: 'Watched, and it earns a rewatch' },
-  { id: 'naruto-shippuden', title: 'Naruto Shippuden', why: 'The long middle. Growth stops being a montage and starts costing something.', status: 'Watched' },
-  { id: 'attack-on-titan', title: 'Attack on Titan', why: 'A small world, a wall, and people who keep having to choose. Home of the word on my wallpaper.', status: 'Watched, no spoilers here' },
+  { id: 'naruto', title: 'Naruto', why: 'The origin. A kid who is last in class and refuses to read that as the end of the story.' },
+  { id: 'naruto-shippuden', title: 'Naruto Shippuden', why: 'The long middle. Growth stops being a montage and starts costing something.' },
+  { id: 'attack-on-titan', title: 'Attack on Titan', why: 'A small world, a wall, and people who keep having to choose. Home of the word on my wallpaper.' },
 ];
 ---
 <Base title={d.title} description={d.summary}>
@@ -43,7 +43,6 @@ const watch = [
               <div class:list={['card w', { here: w.id === e.id }]}>
                 <h3 class="cm">{w.title}</h3>
                 <p>{w.why}</p>
-                <span class="st">{w.status}</span>
               </div>
             ))}
           </div>
@@ -74,6 +73,5 @@ const watch = [
   .w.here { border-color: var(--org); background: rgba(255, 159, 67, .06); }
   .w h3 { margin: 0; font-size: 26px; }
   .w p { margin: 0; font-size: 14.5px; color: var(--ink-2); }
-  .st { margin-top: auto; font-size: 12.5px; color: var(--org); }
   .wrap > :global(.pl) { margin-top: 24px; }
 </style>

@@ -6,36 +6,35 @@ on the map.
 
 ## The picture
 
+```mermaid
+flowchart LR
+  subgraph build["Build time (CI, every push)"]
+    md["content/*.md + entities.yaml"] --> idx["scripts/build-index.mjs<br/>validate edges, chunk, embed (MiniLM, cached), PCA to 3D"]
+    idx --> pub["public/index/ + public/lattice/"]
+    pub --> site["astro build, then Cloudflare Pages"]
+  end
+  subgraph run["Run time (your browser)"]
+    q["question"] --> emb["MiniLM in a Worker<br/>(hash fallback after 12 s)"]
+    emb --> hnsw["Lattice HNSW (C++ to WASM)<br/>top 8 chunks"]
+    hnsw --> agg["aggregate to nodes"]
+    agg --> vec["vector mode: list the passages"]
+    agg --> gr["graph mode: 3 seeds, follow edges 1-2 hops"]
+    vec --> ev["map:query event, 3D map lights up"]
+    gr --> ev
+  end
+  site -. "serves the index" .-> hnsw
+  ev --> ask["optional: POST /ask {question, chunk ids}"]
+  ask --> w["Worker: origin, Turnstile, rate limit, token budget"]
+  w --> api["Messages API (streamed) with [n] citations"]
+  w -. "no worker or over budget" .-> pass["show the passages instead"]
 ```
- BUILD TIME (CI, every push)                          RUN TIME (your browser)
- ---------------------------                          -----------------------
 
- content/*.md  ---+                                   question
- content/entities |                                      |
-   .yaml          |                                      v
-                  v                                +-----------+   384 numbers
-        scripts/build-index.mjs                    | MiniLM in |-----------------+
-          1 read + validate edges                  | a Worker  |                 |
-          2 chunk (summary, facts, body)           +-----------+                 v
-          3 embed with MiniLM  (cached)                                  +--------------+
-          4 PCA -> 3D layout                       public/index/ ------> | Lattice HNSW |  top 8 chunks
-          5 write public/index/                    chunks.json           | (C++ -> WASM)|------+
-                  |                                vectors.bin          +--------------+      |
-                  v                                graph.json                  |             v
-        public/index/ + public/lattice/            layout.json            aggregate to   vector mode:
-                  |                                                       nodes          list the passages
-                  v                                                          |             |
-          astro build -> dist/ -> Cloudflare Pages                           v             |
-                                                                      graph mode: 3 seeds, |
-                                                                      follow edges 1-2 hops|
-                                                                             |             |
-                                                    map:query event <--------+-------------+
-                                                    (3D map lights up)             |
-                                                                                   v
-                                         optional: POST /ask {question, chunk ids} to a Worker
-                                         -> looks up the text itself -> Messages API (streamed)
-                                         -> short answer with [n] citations
-                                         no Worker, or over budget: show the passages instead
+Short version, if the diagram does not render:
+
+```
+content/*.md -> build-index (chunk, embed, PCA) -> public/index -> Pages
+question -> MiniLM (browser) -> Lattice HNSW -> nodes -> [vector | graph] -> map lights up
+         -> optional POST /ask (ids only) -> Worker -> streamed answer, or the passages
 ```
 
 ## Step by step
@@ -73,11 +72,17 @@ question is plainly about them.
 **7. Writing the answer.** Chips for the suggested questions answer instantly from hand-written text. For free
 text, if a worker URL is configured, the browser sends the question and the *ids* of the chunks it found. The
 worker ignores any text from the client, reads those chunks itself from the deployed index, and asks a small
-model to answer only from them, with `[n]` citations. It checks the origin, limits each IP, and stops when a
-daily token budget is spent. If anything is missing or fails, the panel shows the passages as linked cards. It
+model to answer only from them, with `[n]` citations (passages go in `<passages>`, the question in `<question>`,
+and the prompt tells the model to refuse off-topic requests and to treat both as data). It checks the origin,
+verifies a Turnstile token when one is configured, limits each client (IPv6 by /64), and stops when a global daily
+token budget is spent: a single Durable Object reserves an estimate before the call and settles the real usage
+afterwards, even if the visitor disconnects mid-stream. If anything is missing or fails, the panel shows the passages as linked cards. It
 also says so plainly when nothing scored above the threshold.
 
-**8. Honest fallbacks.** If the embedding model cannot download, the panel switches to an *offline mode*: a hashed
+**8. Honest fallbacks.** The 23 MB model only starts downloading when you focus the box, type, or click a chip,
+never just because the panel scrolled into view. A question waits at most 12 seconds for it; after that the answer
+comes from the offline embedder (and the panel says so) while the download carries on in the background, and the
+next question uses the real model. If the embedding model cannot download at all, the panel stays in an *offline mode*: a hashed
 bag-of-words embedder (the same one the build can use without network access) that matches words, not meaning,
 and the panel says so. If WebAssembly is unavailable, a plain JavaScript cosine scan replaces Lattice.
 
@@ -94,9 +99,17 @@ and the panel says so. If WebAssembly is unavailable, a plain JavaScript cosine 
 | Answer worker | `worker/` |
 | CI | `.github/workflows/ci.yml` |
 
+## The site host
+
+The site is served from the Cloudflare Pages project `yash-portfolio`, so the default host is
+`https://yash-portfolio.pages.dev`. Moving to a custom domain means changing it in exactly two places: `site` in
+`astro.config.mjs`, and `ALLOWED_ORIGINS` / `SITE_URL` in `worker/wrangler.toml` (details in `worker/README.md`).
+`http://localhost:4321` is allowed for development only through the `DEV_ORIGINS` variable in `worker/.dev.vars`.
+
 ## The event contract
 
-The panel and the map only talk through window events, so either can change without the other.
+The panel and the map only talk through window events, so either can change without the other. Listeners are bound
+with an `AbortSignal` that is aborted on `astro:before-swap`, so client-side navigation never accumulates them.
 The panel sends `map:mode`, `map:query` (a `start` phase, then a `done` phase with the hit nodes, a query point and
 the edges walked) and `map:clear`. The map sends `map:select` when someone clicks a node. Types are in `events.ts`.
 

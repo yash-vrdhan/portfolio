@@ -14,7 +14,7 @@ edges:
   - { rel: written-up-in, to: temporal-knowledge-graphs }
   - { rel: led-to, to: cognida-agentic-rag }
 facts:
-  - "Yash designed and built a temporal, incremental knowledge graph system at Cognida.ai from mid-2025."
+  - "Designed and built a temporal, incremental knowledge graph system at Cognida.ai from mid-2025."
   - "The input is heterogeneous unstructured data. The output is a structured semantic graph of entities and relationships."
   - "It is incremental: new data updates the graph, and the system does not rebuild from scratch."
   - "It is temporal: facts carry time, so the graph supports questions about what was true at a given moment."
@@ -34,7 +34,7 @@ The system takes unstructured data of mixed types and builds a graph: entities a
 
 Three decisions shaped it.
 
-1. **Extract, then resolve.** An LLM reads text and proposes entities and relations. A second step decides whether "the Hyderabad office" and "HYD site" are the same node. Without resolution, a graph fills with duplicates and stops being useful.
+1. **Extract, then resolve.** An LLM reads text and proposes entities and relations. A second step decides whether "Site 1" and "the first site" are the same node. Without resolution, a graph fills with duplicates and stops being useful.
 2. **Incremental, not batch.** Data keeps arriving. Rebuilding the whole graph for every new document is slow and wasteful. New facts are merged into the existing graph.
 3. **Time is part of the fact.** A fact is true for a period. When something changes, the old fact is not deleted. It is closed, and the new one is opened. That lets the graph answer questions about the past.
 

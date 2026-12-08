@@ -15,9 +15,9 @@ edges:
   - { rel: led-to, to: temporal-knowledge-graphs }
 facts:
   - "Since July 2025, Yash has been a Software Developer (AI Solutions) at Cognida.ai in Hyderabad."
-  - "He designed and built a temporal, incremental knowledge graph system that turns heterogeneous unstructured data into structured semantic graphs."
-  - "He designed an agentic RAG workflow with multimodal input and output for the company's RAG platform."
-  - "He authors and maintains Kubernetes manifests and deployment pipelines that run AI services on Azure Kubernetes Service (AKS)."
+  - "Designed and built a temporal, incremental knowledge graph system that turns heterogeneous unstructured data into structured semantic graphs."
+  - "Designed an agentic RAG workflow with multimodal input and output for the company's RAG platform."
+  - "Authors and maintains Kubernetes manifests and deployment pipelines that run AI services on Azure Kubernetes Service (AKS)."
 chat: { priority: high }
 ---
 

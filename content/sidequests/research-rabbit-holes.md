@@ -1,6 +1,6 @@
 ---
 title: "Research rabbit holes"
-summary: "I read until things click. Papers, docs and old blog posts, usually at night. One rabbit hole, how vector search finds neighbours so fast, turned into Lattice."
+summary: "I read until things click. Papers, docs and old blog posts. One rabbit hole, how vector search finds neighbours so fast, turned into Lattice."
 date: 2024-01-01
 cluster: sidequests
 kind: research
@@ -12,13 +12,13 @@ edges:
   - { rel: learned, to: vector-search }
   - { rel: learned, to: teaching }
 facts:
-  - "Yash reads papers and docs until an idea clicks, then builds a small version to prove it to himself."
+  - "Reads papers and docs until an idea clicks, then builds a small version to prove it."
   - "One rabbit hole, how HNSW vector search works, turned into the Lattice project."
-  - "He tests whether he understands something by explaining it with a diagram."
+  - "Tests whether an idea has really clicked by explaining it with a diagram."
 chat: { priority: low }
 ---
 
-I have a habit. I read something, and one sentence does not quite make sense. So I follow it. Then the thing it points to. Then three tabs later I am reading a paper at midnight.
+I have a habit. I read something, and one sentence does not quite make sense. So I follow it. Then the thing it points to. Then three tabs later I am reading a paper.
 
 I call these rabbit holes. I used to feel guilty about them. Now I think they are my best way to learn.
 
@@ -37,7 +37,7 @@ Step two is the real test. It is also where "Draw it on one sheet of paper" came
 
 ## The one that became Lattice
 
-I had used vector search for months. I could tune it. I could not say how it worked. One night I read the HNSW paper, and a single picture stopped me: a stack of graphs, sparse at the top, dense at the bottom. You enter high, move along the long jumps, and land near what you want.
+I had used vector search for months. I could tune it. I could not say how it worked. Then I read the HNSW paper, and a single picture stopped me: a stack of graphs, sparse at the top, dense at the bottom. You enter high, move along the long jumps, and land near what you want.
 
 That picture sat in my head for weeks. I wanted to know if I could build it. So I did, with an exact index beside it to keep me honest. Lattice is the result, and "HNSW from scratch" is the write-up.
 

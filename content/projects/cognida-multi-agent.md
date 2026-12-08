@@ -14,7 +14,7 @@ edges:
   - { rel: led-to, to: cognida-interview-platform }
   - { rel: led-to, to: agent }
 facts:
-  - "Yash built this during his internship at Cognida.ai, starting in January 2025."
+  - "Built during the internship at Cognida.ai, starting in January 2025."
   - "It uses Microsoft AutoGen with specialized agents: a developer agent and a tester agent."
   - "The purpose was to automate development and validation workflows."
 chat: { priority: normal }

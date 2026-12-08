@@ -12,7 +12,7 @@ edges:
   - { rel: learned, to: rag }
   - { rel: led-to, to: cognida-agentic-rag }
 facts:
-  - "Yash built an AI-powered interview platform during his internship at Cognida.ai."
+  - "Built an AI-powered interview platform during the internship at Cognida.ai."
   - "LLMs generate context-aware questions, evaluate the candidate's answers and score them."
   - "The questions depend on context, so each interview is not a fixed list."
 chat: { priority: normal }

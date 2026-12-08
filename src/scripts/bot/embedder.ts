@@ -52,8 +52,15 @@ export class Embedder {
   }
 
   /** `space` says which vector space the result lives in: the real model, or the hashed fallback. */
-  async embed(text: string): Promise<{ vec: Float32Array; space: 'model' | 'hash' }> {
-    const ok = this.state === 'ready' || (await this.start());
+  async embed(text: string, timeoutMs = 12_000): Promise<{ vec: Float32Array; space: 'model' | 'hash' }> {
+    let ok = this.state === 'ready';
+    if (!ok) {
+      // Race the model against a timeout so a slow download never leaves the panel on "Searching…".
+      // The download keeps going in the background; the next question uses the model once it is ready.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      ok = await Promise.race([this.start(), new Promise<boolean>((r) => { timer = setTimeout(() => r(false), timeoutMs); })]);
+      clearTimeout(timer);
+    }
     if (ok && this.worker) {
       const id = ++this.seq;
       try {

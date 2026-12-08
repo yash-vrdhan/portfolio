@@ -6,11 +6,7 @@ const quests = order.map((id) => all.find((n) => n.id === id)).filter((n): n is 
 const tag: Record<string, string> = { naruto: 'anime', 'attack-on-titan': 'anime', lofi: 'music', aetheria: 'build', apicrafter: 'build', 'research-rabbit-holes': 'reading' };
 const line: Record<string, string> = { naruto: 'Growth is gradient descent.', 'attack-on-titan': 'Room to choose the hard problem.', lofi: 'From ear to theory, one chord at a time.', aetheria: 'Shaders and 3D realms, for taste.', apicrafter: 'A developer CLI, live on PyPI.', 'research-rabbit-holes': 'Reading until it clicks.' };
 ---
-<section class="band sq" id="side-quests" aria-labelledby="sq-h">
-  <div class="wrap">
-    <p class="role">Side quests</p>
-    <h2 id="sq-h">Quests off the main road</h2>
-    <p class="lede">Orange means side quest, here and everywhere on this site.</p>
+<div class="sq">
     <div class="grid">
       {quests.map((q) => (
         <a class="card q reveal" href={q.url}>
@@ -21,10 +17,8 @@ const line: Record<string, string> = { naruto: 'Growth is gradient descent.', 'a
       ))}
     </div>
     <p class="more"><a class="btn" href="/side-quests/">All side quests</a></p>
-  </div>
-</section>
+</div>
 <style>
-  .role { color: var(--org); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; margin-top: 22px; }
   .q { border-color: rgba(255, 159, 67, .45); display: flex; flex-direction: column; gap: 4px; }
   a.q:hover { border-color: var(--org); }

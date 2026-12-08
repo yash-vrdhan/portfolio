@@ -20,10 +20,9 @@ edges:
   - { rel: written-up-in, to: draw-it-on-one-sheet/part-1 }
   - { rel: written-up-in, to: draw-it-on-one-sheet/part-2 }
   - { rel: written-up-in, to: workflow-graph-or-react-agent }
-  - { rel: deployed-on, to: cloud-run }
 facts:
   - "A.G.E.N.T. is a team project by four people, built for GDG Agentathon 2025 in December 2025. It placed 2nd runner-up."
-  - "Yash wrote the Google ADK orchestration refactor, the root orchestrator, the PDF pipeline, the execution logging and the ADK wrapper."
+  - "Wrote the Google ADK orchestration refactor, the root orchestrator, the PDF pipeline, the execution logging and the ADK wrapper."
   - "The agents are: extraction (Gemini vision), validation (6 deterministic GST checks plus GFR policy RAG on ChromaDB), research (web search), scoring (4 integrity scores) and writer."
   - "The root agent is a SequentialAgent: extraction runs first, then validation and research run in a ParallelAgent, then scoring, then the writer."
   - "The four integrity scores are financial, compliance, risk and technical."
@@ -76,8 +75,8 @@ The rest of the system was team work, and I am not going to claim it as mine.
 ## What was hard
 
 - **Agents sharing state.** ADK agents talk through session state with an `output_key`. When agents run in parallel, you have to decide which agent owns which key. Clear ownership keeps the evidence trail readable.
-- **Debugging a pipeline you cannot see.** That is why I built execution logging early. When a score looked wrong, I could replay what each agent saw.
-- **Time.** It was a hackathon. We shipped a mock GST API behind a clean client, so a real one can replace it.
+- **Debugging a pipeline you cannot see.** That is why I built execution logging early. The logs record what each agent did, so a surprising score can be traced.
+- **Time.** It was a hackathon. GST lookups run against mock data in CouchDB behind a client, so a real API could replace it.
 
 ## What I would do next
 

@@ -119,7 +119,7 @@ The demo page embeds text with Transformers.js (MiniLM) inside a Web Worker. Tha
 
 ## What was hard
 
-- **Recall is sneaky.** Simple neighbour selection (just keep the M closest) gave recall@10 of 0.8890 at ef 50 on 100k vectors. The paper's heuristic gave 0.9830. Small tests would never have shown me that gap, which is why the benchmark harness exists.
+- **Recall is sneaky.** Simple neighbour selection (just keep the M closest) gave recall@10 of 0.8890 at ef 50 on 100k vectors. The paper's heuristic gave 0.9830 on the same synthetic data. Small tests would never have shown me that gap, which is why the benchmark harness exists.
 - **Tests that could not fail.** My early tests used `assert`. In a Release build, `NDEBUG` compiles them out, so they passed by not running. I ported everything to Catch2 and added a sanitizer job.
 - **Build time.** HNSW inserts are slow, about 5,300 per second on SIFT. In the browser, building 50,000 random vectors took 74.8 s. I dropped the 100k option from the demo.
 - **A weak spot I report honestly.** On random 384-dimension distractors, one query got 0% recall at 50k vectors. Random vectors have no cluster structure, so the true neighbours are near-ties. It says little about real text, but I left it in the docs.

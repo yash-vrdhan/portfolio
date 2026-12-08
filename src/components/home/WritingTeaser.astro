@@ -6,16 +6,11 @@ const all = await posts();
 const series = await featuredSeries();
 const latest = all.filter((p) => !series || seriesSlug(p) !== series.slug).slice(0, 3);
 ---
-<section class="band wt" id="writing" aria-labelledby="wt-h">
-  <div class="wrap">
-    <p class="role">Writing</p>
-    <h2 id="wt-h">I teach by drawing it first</h2>
-    <p class="lede">Short pieces about when to use which design. Every idea gets a sketch before it gets a paragraph.</p>
-    {series && <div class="reveal"><SeriesCard series={series} sketch="sheet" compact /></div>}
-    <div class="grid">{latest.map((p) => <div class="reveal"><PostCard post={p} /></div>)}</div>
-    <p class="more"><a class="btn" href="/writing/">See all writing ({all.length})</a></p>
-  </div>
-</section>
+<div class="wt">
+  {series && <div class="reveal"><SeriesCard series={series} sketch="sheet" compact /></div>}
+  <div class="grid">{latest.map((p) => <div class="reveal"><PostCard post={p} /></div>)}</div>
+  <p class="more"><a class="btn" href="/writing/">See all writing ({all.length})</a></p>
+</div>
 <style>
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; margin-top: 22px; }
   .more { margin-top: 24px; }

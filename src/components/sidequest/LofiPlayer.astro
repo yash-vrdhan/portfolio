@@ -5,6 +5,7 @@
     <div>
       <p class="lab">lo-fi player</p>
       <h2 class="cm" data-title>Chalkboard beats</h2>
+      <p class="sub" data-sub>A generated loop (my own tracks are coming soon)</p>
     </div>
     <div class="seg" role="group" aria-label="Source">
       <button type="button" class="btn" data-src="synth" aria-pressed="true">Chalkboard beats</button>
@@ -34,11 +35,16 @@
     const stop = root.querySelector<HTMLButtonElement>('[data-act=stop]')!;
     const title = root.querySelector<HTMLElement>('[data-title]')!;
     const note = root.querySelector<HTMLElement>('[data-note]')!;
+    const sub = root.querySelector<HTMLElement>('[data-sub]')!;
     const vol = root.querySelector<HTMLInputElement>('[data-vol]')!;
     const srcBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-src]')];
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const loop = () => { drawBars(cv, lofi.levels(32)); raf = reduce ? (window.setTimeout(loop, 200) as unknown as number) : requestAnimationFrame(loop); };
+    document.documentElement.dataset.lofiPage = '1'; // hides the dock while this page's player is visible
     off = lofi.on((s) => {
+      cancelAnimationFrame(raf); clearTimeout(raf);
+      if (s.playing) loop(); else drawBars(cv, new Array(32).fill(0));
+      sub.textContent = s.source === 'synth' ? 'A generated loop (my own tracks are coming soon)' : 'A live stream from YouTube';
       go.textContent = s.playing ? 'Pause' : 'Play';
       go.setAttribute('aria-label', s.playing ? 'Pause' : 'Play');
       stop.hidden = !s.started;
@@ -46,17 +52,16 @@
       vol.value = String(s.volume);
       srcBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.src === s.source)));
       note.textContent = s.source === 'synth'
-        ? 'Made live in your browser: a four-chord loop, swung hats, vinyl crackle. The bars are the real sound.'
+        ? 'This is a generated loop, not a recording: a four-chord progression, swung hats and vinyl crackle made live in your browser. The bars are the real sound.'
         : 'A live lo-fi stream from YouTube. Nothing from YouTube loads until you press play. The embed is a separate page, so these bars are decoration, not analysis.';
     });
     go.onclick = () => lofi.toggle();
     stop.onclick = () => lofi.stop();
     vol.oninput = () => lofi.setVolume(Number(vol.value));
     srcBtns.forEach((b) => (b.onclick = () => lofi.setSource(b.dataset.src as 'synth' | 'stream')));
-    loop();
   }
   document.addEventListener('astro:page-load', bind);
-  document.addEventListener('astro:before-swap', () => { off?.(); off = null; cancelAnimationFrame(raf); clearTimeout(raf); });
+  document.addEventListener('astro:before-swap', () => { off?.(); off = null; cancelAnimationFrame(raf); clearTimeout(raf); delete document.documentElement.dataset.lofiPage; });
 </script>
 
 <style>
@@ -64,6 +69,7 @@
   .top { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: end; }
   .lab { margin: 0; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--org); }
   h2 { margin: 2px 0 0; font-size: 32px; }
+  .sub { margin: 2px 0 0; font-size: 13.5px; color: var(--org); }
   .seg { display: flex; flex-wrap: wrap; gap: 8px; }
   .seg .btn[aria-pressed='true'] { border-color: var(--org); color: var(--org); }
   .viz { display: block; width: 100%; height: 150px; margin: 18px 0 14px; border-bottom: 1px dashed var(--line-2); }

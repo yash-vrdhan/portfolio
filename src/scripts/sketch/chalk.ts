@@ -23,12 +23,23 @@ export interface StrokeOpts { c?: string; w?: number; dash?: boolean; j?: number
 export interface TextOpts { c?: string; size?: number; anchor?: 'start' | 'middle' | 'end'; italic?: boolean; sans?: boolean; pause?: number; rotate?: number }
 
 const f = (n: number) => (Math.round(n * 10) / 10).toString();
+const f2 = (n: number) => (Math.round(n * 100) / 100).toString();
+/** Total draw time we allow one figure (or one panel of a multi-panel figure); delays and durations are scaled to fit. */
+const DRAW_CAP = 2.5;
+const PANEL_CAP = 1.4;
+// timings are written as tokens and scaled once the whole figure is known
+const tok = (gid: number, v: number) => `\u0001${gid}:${v.toFixed(3)}\u0002`;
 
 export class Chalk {
   w: number; h: number;
   private r: () => number;
   private out: string[] = [];
   private t = 0.15;
+  private gid = 0;
+  private groups = 0;
+  private open = false;
+  /** Latest end time per group, in unscaled seconds. */
+  private ends: number[] = [0];
   constructor(seed: number, w: number, h: number) { this.r = rng(seed); this.w = w; this.h = h; }
 
   private jit(j: number) { return (this.r() - 0.5) * 2 * j; }
@@ -38,7 +49,8 @@ export class Chalk {
     const c = o.c ?? INK, w = o.w ?? 2.4;
     const dur = Math.min(1.1, Math.max(0.22, len / (o.fast ? 900 : 520)));
     if (o.pause) this.t += o.pause;
-    const st = `style="--t:${f(this.t)}s;--d:${f(dur)}s"`;
+    const st = `style="--t:${tok(this.gid, this.t)}s;--d:${tok(this.gid, dur)}s"`;
+    this.ends[this.gid] = Math.max(this.ends[this.gid], this.t + dur);
     const dash = o.dash ? ' data-dash="1"' : '';
     this.out.push(`<path class="st${o.faint ? ' ft' : ''}"${dash} pathLength="1" d="${d}" fill="none" stroke="${c}" stroke-width="${w}" ${st}/>`);
     this.t += dur * 0.7;
@@ -132,7 +144,8 @@ export class Chalk {
   }
   /** Filled dot that pops in. */
   dot(x: number, y: number, r = 5, c = INK) {
-    this.out.push(`<circle class="pop" cx="${f(x)}" cy="${f(y)}" r="${r}" fill="${c}" style="--t:${f(this.t)}s"/>`);
+    this.out.push(`<circle class="pop" cx="${f(x)}" cy="${f(y)}" r="${r}" fill="${c}" style="--t:${tok(this.gid, this.t)}s"/>`);
+    this.ends[this.gid] = Math.max(this.ends[this.gid], this.t + 0.5);
     this.t += 0.08;
     return this;
   }
@@ -141,41 +154,68 @@ export class Chalk {
     const fam = o.sans ? "var(--sans)" : "var(--serif)";
     const rot = o.rotate ? ` transform="rotate(${o.rotate} ${f(x)} ${f(y)})"` : '';
     const esc = s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    this.out.push(`<text class="tx" x="${f(x)}" y="${f(y)}" text-anchor="${o.anchor ?? 'start'}" font-size="${o.size ?? 18}" fill="${o.c ?? INK}" font-family="${fam}"${o.italic ? ' font-style="italic"' : ''}${rot} style="--t:${f(this.t)}s">${esc}</text>`);
+    this.out.push(`<text class="tx" x="${f(x)}" y="${f(y)}" text-anchor="${o.anchor ?? 'start'}" font-size="${o.size ?? 18}" fill="${o.c ?? INK}" font-family="${fam}"${o.italic ? ' font-style="italic"' : ''}${rot} style="--t:${tok(this.gid, this.t)}s">${esc}</text>`);
+    this.ends[this.gid] = Math.max(this.ends[this.gid], this.t + 0.5);
     this.t += 0.18;
+    return this;
+  }
+  /** Start a new panel: it gets its own clock and is drawn when it scrolls into view. */
+  group() {
+    if (this.open) this.out.push('</g>');
+    this.groups++;
+    this.gid++;
+    this.ends[this.gid] = 0;
+    this.t = 0.15;
+    this.out.push(`<g class="sk-g" data-g="${this.gid}">`);
+    this.open = true;
     return this;
   }
   wait(s: number) { this.t += s; return this; }
   now() { return this.t; }
   svg(label: string) {
-    return `<svg class="sk-svg" viewBox="0 0 ${this.w} ${this.h}" role="img" aria-label="${label.replace(/"/g, '&quot;')}" xmlns="http://www.w3.org/2000/svg"><defs><filter id="chalk-rough" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/></filter></defs><g filter="url(#chalk-rough)">${this.out.join('')}</g></svg>`;
+    if (this.open) { this.out.push('</g>'); this.open = false; }
+    const cap = this.groups > 1 ? PANEL_CAP : DRAW_CAP;
+    const scale = this.ends.map((e) => (e > cap ? cap / e : 1));
+    const body = this.out.join('').replace(/\u0001(\d+):([\d.]+)\u0002/g, (_m, g, v) => f2(Number(v) * scale[Number(g)]));
+    return `<svg class="sk-svg" viewBox="0 0 ${this.w} ${this.h}" role="img" aria-label="${label.replace(/"/g, '&quot;')}" xmlns="http://www.w3.org/2000/svg"><defs><filter id="chalk-rough" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/></filter></defs><g filter="url(#chalk-rough)">${body}</g></svg>`;
   }
 }
 
 /* ---------------- runtime (browser only) ---------------- */
 
 let io: IntersectionObserver | null = null;
+let swapHooked = false;
 
 function reduced() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
 
+/** A figure with panels draws each `.sk-g` as it enters view; otherwise the figure itself is the unit. */
+const units = (fig: Element): Element[] => { const g = [...fig.querySelectorAll('.sk-g')]; return g.length ? g : [fig]; };
+const reveal = (fig: Element) => { fig.classList.add('drawn'); fig.querySelectorAll('.sk-g').forEach((g) => g.classList.add('drawn')); };
+
 export function replay(fig: Element) {
   fig.classList.remove('drawn');
+  fig.querySelectorAll('.sk-g').forEach((g) => g.classList.remove('drawn'));
   void (fig as HTMLElement).offsetWidth;
-  requestAnimationFrame(() => fig.classList.add('drawn'));
+  requestAnimationFrame(() => units(fig).forEach((u) => u.classList.add('drawn')));
 }
 
 /** Mark figures so strokes start hidden, then draw each when it scrolls into view. */
 export function armSketches(root: ParentNode = document) {
   const figs = root.querySelectorAll<HTMLElement>('figure.sk:not([data-armed])');
   if (!figs.length) return;
-  if (reduced()) { figs.forEach((f) => { f.dataset.armed = '1'; f.classList.add('drawn', 'static'); }); return; }
+  if (reduced()) { figs.forEach((f) => { f.dataset.armed = '1'; reveal(f); f.classList.add('static'); }); return; }
+  if (!swapHooked) {
+    swapHooked = true;
+    // The observer holds every figure it watches; drop it before the old page is replaced and make a fresh one on the next page.
+    document.addEventListener('astro:before-swap', () => { io?.disconnect(); io = null; });
+  }
   io ??= new IntersectionObserver((es) => {
-    for (const e of es) if (e.isIntersecting) { e.target.classList.add('drawn'); io!.unobserve(e.target); }
+    for (const e of es) if (e.isIntersecting) { e.target.classList.add('drawn'); io?.unobserve(e.target); }
   }, { threshold: 0.35 });
   figs.forEach((fig) => {
     fig.dataset.armed = '1';
     fig.classList.add('armed');
-    io!.observe(fig);
+    units(fig).forEach((u) => io!.observe(u));
   });
 }
 
@@ -219,7 +259,7 @@ function openLightbox(fig: HTMLElement) {
   clone.querySelector('.sk-zoom')?.remove();
   stage.replaceChildren(clone);
   if (!dlg.open) dlg.showModal();
-  if (reduced()) clone.classList.add('drawn'); else setTimeout(() => clone.classList.add('drawn'), 60);
+  if (reduced()) reveal(clone); else setTimeout(() => reveal(clone), 60);
 }
 
 export function wireZoom(root: ParentNode = document) {

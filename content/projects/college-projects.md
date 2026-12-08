@@ -12,7 +12,7 @@ edges:
   - { rel: learned, to: react }
   - { rel: learned, to: python }
 facts:
-  - "Yash's college projects at Chandigarh University include Poshan, Tripti-poshan, EcoGuard and a HealthCare website."
+  - "College projects at Chandigarh University include Poshan, Tripti-poshan, EcoGuard and a HealthCare website."
   - "Poshan is a food prediction project."
   - "In 2023 Yash earned the IBM Full Stack Software Developer certificate (React, Node, REST) and found he liked backend work most."
   - "In 2024 he earned the NPTEL Social Network ELITE certificate from IIT Madras."

@@ -1,6 +1,6 @@
 ---
 title: "Naruto: growth is gradient descent"
-summary: "Why Naruto is my favorite story about learning. A kid who is last in class becomes Hokage by failing thousands of times and adjusting a little each time. That is gradient descent with a heart."
+summary: "Why Naruto is my favourite story about learning. A kid who is last in class becomes Hokage by failing thousands of times and adjusting a little each time. That is gradient descent with a heart."
 date: 2020-01-01
 cluster: sidequests
 kind: anime
@@ -10,8 +10,8 @@ edges:
   - { rel: learned, to: teaching }
   - { rel: inspired-by, to: me }
 facts:
-  - "Naruto is Yash's favorite story about learning: growth looks like gradient descent, many small failed steps that each move you downhill."
-  - "Yash uses the Naruto idea when he learns something new: expect a high loss at the start, and keep taking small steps."
+  - "Naruto is Yash's favourite story about learning: growth looks like gradient descent, many small failed steps that each move you downhill."
+  - "Uses the Naruto idea when learning something new: expect a high loss at the start, and keep taking small steps."
 chat: { priority: low }
 ---
 

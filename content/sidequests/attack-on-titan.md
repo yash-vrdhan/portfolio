@@ -15,7 +15,7 @@ facts:
 chat: { priority: low }
 ---
 
-The word on my desktop wallpaper is "freedom". It has been there for a long time. People who see it ask if it is a joke. It is not.
+The word on my desktop wallpaper is "freedom". It has been there for a long time. It is not a joke.
 
 I will say a little about why, with no spoilers.
 

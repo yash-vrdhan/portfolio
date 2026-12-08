@@ -128,6 +128,12 @@ export function initMap() {
       });
       forceLayout(vec, gra, N, edges.map((e) => [idxOf.get(e.from)!, idxOf.get(e.to)!]), rand);
 
+      // bounding radius of the force layout: the camera fit blends from the vector view to this
+      let graR = 1;
+      for (let i = 0; i < N; i++) graR = Math.max(graR, Math.hypot(gra[i * 3], gra[i * 3 + 1], gra[i * 3 + 2]));
+      const VEC_EXTENT = 5.4; // axes + labels
+      const graFit = (graR + 0.9) / VEC_EXTENT;
+
       // birth time for the "replay by date" feature
       const born = nodes.map((n) => (n.date ? Date.parse(n.date) : NaN));
       nodes.forEach((n, i) => { if (isNaN(born[i])) { const ds = adj[i].map((j) => born[j]).filter((v) => !isNaN(v)); born[i] = ds.length ? Math.min(...ds) : 0; } });
@@ -269,8 +275,21 @@ export function initMap() {
       // ---- state
       type St = { mode: MapMode; m: number; mT: number; theta: number; thetaT: number; phi: number; phiT: number; zoom: number; zoomT: number; tgt: THREE.Vector3; tgtT: THREE.Vector3 };
       const st: St = { mode: 'vector', m: 0, mT: 0, theta: 0.65, thetaT: 0.65, phi: 1.12, phiT: 1.12, zoom: 1, zoomT: 1, tgt: new THREE.Vector3(), tgtT: new THREE.Vector3() };
-      let fitR = 11.5, w = 1, h = 1;
+      let fitR = 11.5, fitBase = 11.5, w = 1, h = 1;
       let hover = -1, selected = -1, thinking = false;
+      // reduced motion renders on demand: every input/event kicks a short burst of frames, then the loop idles
+      let visible = true, hidden = document.hidden, last = performance.now(), tSec = 0;
+      let burst = 0, rafId = 0, frameFn: ((now: number) => void) | null = null;
+      function kick(n = 40) {
+        if (!reduced) return;
+        burst = Math.max(burst, n);
+        if (!rafId && visible && !hidden && frameFn) { last = performance.now() - 16; rafId = requestAnimationFrame(tick); }
+      }
+      function tick(now: number) {
+        rafId = 0;
+        frameFn!(now);
+        if (--burst > 0 || replay) rafId = requestAnimationFrame(tick);
+      }
       let idleT = 0, active = false, dragging = false, hintShown = 0;
       let cutoff = 1; // 0..1 of the replay-by-date window; 1 shows everything
       let replay = 0;
@@ -321,6 +340,7 @@ export function initMap() {
             q.links.push({ i: h.i, t0: 1.25 + k * 0.2, label: lab });
           });
           queryLabel.el.textContent = done.query ? `“${done.query.length > 38 ? done.query.slice(0, 36) + '…' : done.query}”` : 'your question';
+          queryLabel.w = queryLabel.el.offsetWidth || queryLabel.el.textContent!.length * 7; // the text just changed
           queryLabel.base = 1;
           st.tgtT.copy(q.qp).multiplyScalar(0.45);
         } else {
@@ -329,7 +349,7 @@ export function initMap() {
             const a = idxOf.get(e.from), b = idxOf.get(e.to);
             if (a === undefined || b === undefined) return;
             const hop = e.hop ?? 1; const k = (perHop[hop] = (perHop[hop] ?? 0) + 1) - 1;
-            const lab = addLabel(e.rel.replace(/-/g, ' '), 'rel', new THREE.Vector3(), 14, '', undefined, -2);
+            const lab = addLabel(e.rel.replace(/-/g, ' '), 'rel', new THREE.Vector3(), 14 - (hop - 1) * 0.8 - k * 0.05, '', undefined, -2);
             q.edges.push({ a, b, rel: e.rel, hop, t0: 0.3 + (hop - 1) * 0.9 + k * 0.16, label: lab });
           });
           const c = new THREE.Vector3(); let k = 0;
@@ -460,14 +480,14 @@ export function initMap() {
       const resize = () => {
         const r = stage.getBoundingClientRect(); w = Math.max(50, r.width); h = Math.max(50, r.height);
         renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-        fitR = 12.4 * Math.max(1, Math.pow(1.3 / camera.aspect, 0.9));
+        fitBase = 12.4 * Math.max(1, Math.pow(1.3 / camera.aspect, 0.9)); fitR = fitBase * (1 + (graFit - 1) * (st.m * st.m * (3 - 2 * st.m)));
+        kick();
         uniforms.uPx.value = dpr * Math.min(1.25, Math.max(0.7, h / 560));
       };
       const ro = new ResizeObserver(resize); ro.observe(stage); resize();
       labels.forEach((l) => { l.w = l.el.offsetWidth || l.el.textContent!.length * 7; l.h = l.kind === 'cluster' ? 22 : 16; });
 
       // ---- frame
-      let visible = true, hidden = document.hidden, last = performance.now(), tSec = 0;
       const ease = (x: number) => x * x * (3 - 2 * x);
       const boxes: number[][] = [];
       const order: number[] = [];
@@ -476,8 +496,9 @@ export function initMap() {
         // morph + camera smoothing
         st.m = reduced ? st.mT : damp(st.m, st.mT, 2.6, dt); if (Math.abs(st.m - st.mT) < 0.0005) st.m = st.mT;
         const me = ease(st.m);
+        fitR = fitBase * (1 + (graFit - 1) * me);
         idleT += dt;
-        if (!reduced && !dragging && !hover && idleT > 3.5 && !query && selected < 0 && !thinking) st.thetaT += dt * 0.07;
+        if (!reduced && !dragging && hover < 0 && idleT > 3.5 && !query && selected < 0 && !thinking) st.thetaT += dt * 0.07;
         const kk = reduced ? 100 : 7;
         st.theta = damp(st.theta, st.thetaT, kk, dt); st.phi = damp(st.phi, st.phiT, kk, dt); st.zoom = damp(st.zoom, st.zoomT, kk, dt);
         st.tgt.x = damp(st.tgt.x, st.tgtT.x, 4, dt); st.tgt.y = damp(st.tgt.y, st.tgtT.y, 4, dt); st.tgt.z = damp(st.tgt.z, st.tgtT.z, 4, dt);
@@ -592,22 +613,32 @@ export function initMap() {
         order.length = 0; for (let i = 0; i < labels.length; i++) order.push(i);
         order.sort((a, b) => labels[b].prio - labels[a].prio);
         boxes.length = 0;
+        const pad = 4;
         for (const oi of order) {
           const l = labels[oi]; const L = l as any;
           let target = l.base;
+          const isNode = l.kind === 'node' || l.kind === 'entity';
+          const nodeOff = isNode ? aSize[l.idx!] * 0.06 : 0;
           if (target > 0.02 && L._v) {
-            const nodeOff = l.kind === 'node' || l.kind === 'entity' ? aSize[l.idx!] * 0.06 : 0;
-            const x0 = L._x - l.w / 2, y0 = L._y + l.dy - nodeOff - l.h, x1 = x0 + l.w, y1 = y0 + l.h;
-            let hit = false;
-            if (l.kind !== 'score' && l.kind !== 'rel' && l.kind !== 'query' && l.prio < 29) for (const b of boxes) { if (x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]) { hit = true; break; } }
-            if (hit) target = 0; else { boxes.push([x0 - 3, y0 - 2, x1 + 3, y1 + 2]); }
-            L._x0 = x0; L._y0 = y0 + l.h;
+            const collides = l.kind !== 'query' && l.prio < 29;
+            const nudges = l.kind === 'score' || l.kind === 'rel' ? [0, -15, 15, -30, 30] : [0];
+            let placed = false;
+            for (const ny of nudges) {
+              // keep the whole label inside the stage so edge labels are never clipped
+              const x0 = Math.min(w - l.w - pad, Math.max(pad, L._x - l.w / 2));
+              const y0 = Math.min(h - l.h - pad, Math.max(pad, L._y + l.dy + ny - nodeOff - l.h));
+              const x1 = x0 + l.w, y1 = y0 + l.h;
+              let hit = false;
+              if (collides) for (const b of boxes) { if (x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]) { hit = true; break; } }
+              if (!hit) { boxes.push([x0 - 3, y0 - 2, x1 + 3, y1 + 2]); L._x0 = x0; L._y0 = y0; placed = true; break; }
+            }
+            if (!placed) target = 0;
             target *= Math.max(0.6, Math.min(1, 1 - (L._d - (fitR * st.zoom - 4)) / 9));
           } else target = 0;
           l.cur += (target - l.cur) * Math.min(1, dt * 9);
           if (l.cur < 0.015) { if (l.el.style.opacity !== '0') l.el.style.opacity = '0'; continue; }
           l.el.style.opacity = l.cur.toFixed(2);
-          l.el.style.transform = `translate3d(${(L._x - l.w / 2).toFixed(1)}px, ${(L._y + l.dy - (l.kind === 'node' || l.kind === 'entity' ? aSize[l.idx!] * 0.06 : 0) - l.h).toFixed(1)}px, 0)`;
+          if (L._x0 !== undefined) l.el.style.transform = `translate3d(${L._x0.toFixed(1)}px, ${L._y0.toFixed(1)}px, 0)`;
         }
         // hover
         if (!dragging && pointerXY.in && !coarse) {
@@ -628,7 +659,15 @@ export function initMap() {
         tip.classList.add('on');
       }
 
-      const syncLoop = () => renderer.setAnimationLoop(visible && !hidden ? frame : null);
+      frameFn = frame;
+      const syncLoop = () => {
+        if (reduced) { renderer.setAnimationLoop(null); if (visible && !hidden) kick(); return; }
+        renderer.setAnimationLoop(visible && !hidden ? frame : null);
+      };
+      if (reduced) {
+        ['pointerdown', 'pointermove', 'pointerup', 'pointerleave', 'wheel', 'keydown', 'click', 'focusin'].forEach((ev) => on(root, ev, () => kick(), { passive: true }));
+        ['map:mode', 'map:query', 'map:clear'].forEach((ev) => on(window, ev, () => kick()));
+      }
       const vio = new IntersectionObserver((es) => { visible = es.some((e) => e.isIntersecting); if (visible) last = performance.now(); syncLoop(); }, { rootMargin: '80px' });
       vio.observe(stage);
       on(document, 'visibilitychange', () => { hidden = document.hidden; last = performance.now(); syncLoop(); });
@@ -638,7 +677,7 @@ export function initMap() {
       status.textContent = '';
       syncLoop();
       return () => {
-        vio.disconnect(); ro.disconnect();
+        cancelAnimationFrame(rafId); vio.disconnect(); ro.disconnect();
         disposeScene(scene); disposeRenderer(renderer);
         labelsEl.replaceChildren();
       };
