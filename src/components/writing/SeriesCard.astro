@@ -1,0 +1,37 @@
+---
+import { nodeUrl } from '../../lib/site';
+import type { Series } from '../../lib/content';
+import Sketch from '../sketch/Sketch.astro';
+interface Props { series: Series; sketch?: string; compact?: boolean }
+const { series, sketch = 'one-call', compact = false } = Astro.props;
+---
+<section class:list={['series', { compact }]} aria-labelledby={`s-${series.slug}`}>
+  <div class="txt">
+    <p class="tag">Series · {series.parts.length} parts</p>
+    <h3 id={`s-${series.slug}`} class="cm">{series.title}</h3>
+    <p class="sum">{series.summary}</p>
+    <ol class="tiles">
+      {series.parts.map((p, i) => (
+        <li>
+          <a class="card tile" href={nodeUrl('writing', p.id)}>
+            <span class="n cm">Part {p.data.part ?? i + 1}</span>
+            <span class="t">{p.data.partTitle ?? p.data.title}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </div>
+  <Sketch name={sketch} caption={!compact} class="ser-sk" />
+</section>
+<style>
+  .series { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 28px; align-items: center; padding: clamp(18px, 3vw, 32px); border: 1px solid var(--line-2); border-radius: 18px; background: rgba(27, 30, 36, .8); }
+  .tag { display: inline-block; margin: 0 0 10px; padding: 2px 12px; border-radius: 99px; border: 1px solid var(--grn); color: var(--grn); font-size: 13px; }
+  h3 { margin: 0 0 8px; font-size: clamp(28px, 3vw, 38px); }
+  .sum { margin: 0 0 16px; color: var(--ink-2); font-size: 15.5px; }
+  .tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .tile { display: flex; gap: 14px; align-items: baseline; padding: 12px 16px; }
+  .n { color: var(--grn); font-size: 18px; white-space: nowrap; }
+  .t { font-size: 15px; color: var(--ink); }
+  .series :global(.ser-sk) { margin: 0; }
+  @media (max-width: 860px) { .series { grid-template-columns: 1fr; } }
+</style>

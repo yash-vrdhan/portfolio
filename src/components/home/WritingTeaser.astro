@@ -1,4 +1,23 @@
 ---
-// STUB: replaced by the owner of src/components/home/
+import PostCard from '../writing/PostCard.astro';
+import SeriesCard from '../writing/SeriesCard.astro';
+import { posts, featuredSeries, seriesSlug } from '../../lib/content';
+const all = await posts();
+const series = await featuredSeries();
+const latest = all.filter((p) => !series || seriesSlug(p) !== series.slug).slice(0, 3);
 ---
-<div data-stub="WritingTeaser"></div>
+<section class="band wt" id="writing" aria-labelledby="wt-h">
+  <div class="wrap">
+    <p class="role">Writing</p>
+    <h2 id="wt-h">I teach by drawing it first</h2>
+    <p class="lede">Short pieces about when to use which design. Every idea gets a sketch before it gets a paragraph.</p>
+    {series && <div class="reveal"><SeriesCard series={series} sketch="sheet" compact /></div>}
+    <div class="grid">{latest.map((p) => <div class="reveal"><PostCard post={p} /></div>)}</div>
+    <p class="more"><a class="btn" href="/writing/">See all writing ({all.length})</a></p>
+  </div>
+</section>
+<style>
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; margin-top: 22px; }
+  .more { margin-top: 24px; }
+  .wt :global(.series) { margin-top: 24px; }
+</style>

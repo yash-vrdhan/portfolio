@@ -1,0 +1,39 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Not found" description="This page rolled off the loss surface.">
+  <section class="band nf">
+    <div class="wrap">
+      <p class="role">404</p>
+      <h1 class="cm">loss = <span class="inf">&infin;</span></h1>
+      <p class="lede">This page is off the surface. The ball rolled past the edge and kept going. Nothing to descend to here, but the rest of the board is fine.</p>
+      <svg class="surf" viewBox="0 0 860 300" role="img" aria-label="A loss curve that ends abruptly, with a ball rolling off the edge">
+        <defs><filter id="rough404" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/></filter></defs>
+        <g filter="url(#rough404)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path class="axis" pathLength="1" d="M60 270 L60 30" stroke="#ece9e1" stroke-width="2.2" />
+          <path class="axis b" pathLength="1" d="M60 270 L820 270" stroke="#ece9e1" stroke-width="2.2" />
+          <path class="curve" pathLength="1" d="M70 60 C150 70 200 200 300 220 S430 150 520 190 S620 235 700 215 L712 215" stroke="#f7d96f" stroke-width="3.4" />
+          <path class="drop" pathLength="1" d="M712 215 C760 215 790 245 800 330" stroke="#fc6255" stroke-width="2.4" stroke-dasharray="6 7" />
+        </g>
+        <g class="ball"><circle r="14" fill="#16181d" stroke="#ece9e1" stroke-width="2.4" /><path d="M-9 -4 Q0 -10 9 -4" stroke="#ece9e1" stroke-width="1.6" fill="none" /></g>
+        <text x="740" y="140" fill="#fc6255" font-family="var(--serif)" font-size="24">loss = &infin;</text>
+        <text x="64" y="292" fill="#9da3ad" font-family="var(--serif)" font-size="16" font-style="italic">steps</text>
+      </svg>
+      <p class="acts"><a class="btn" href="/">Back to the map</a><a class="btn" href="/writing/">Read something</a><a class="btn" href="/projects/">See projects</a></p>
+    </div>
+  </section>
+</Base>
+<style>
+  .inf { color: var(--red); }
+  .surf { width: 100%; max-width: 860px; height: auto; display: block; margin: 20px 0 10px; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: #1a1d23; }
+  .axis, .curve { stroke-dasharray: 1 2; stroke-dashoffset: 1; animation: d 1.1s ease-out forwards; }
+  .axis.b { animation-delay: .5s; }
+  .curve { animation-duration: 2.2s; animation-delay: .8s; }
+  .drop { opacity: 0; animation: fade .4s 3s forwards; }
+  .ball { offset-path: path('M70 46 C150 56 200 186 300 206 S430 136 520 176 S620 221 700 201 L712 201 C760 201 790 231 800 330'); offset-rotate: 0deg; animation: roll 4.2s 1s cubic-bezier(.45, 0, .6, 1) forwards; }
+  @keyframes d { to { stroke-dashoffset: 0; } }
+  @keyframes fade { to { opacity: 1; } }
+  @keyframes roll { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+  .acts { display: flex; flex-wrap: wrap; gap: 10px; }
+  @media (prefers-reduced-motion: reduce) { .axis, .curve { animation: none; stroke-dashoffset: 0; } .drop { opacity: 1; animation: none; } .ball { animation: none; offset-distance: 94%; } }
+</style>

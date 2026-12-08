@@ -1,0 +1,45 @@
+---
+import Base from '../../layouts/Base.astro';
+import { allNodes } from '../../lib/content';
+const quests = (await allNodes()).filter((n) => n.cluster === 'sidequests');
+const order = ['naruto', 'attack-on-titan', 'lofi', 'aetheria', 'apicrafter', 'research-rabbit-holes'];
+quests.sort((a, b) => (order.indexOf(a.id) + 99) % 99 - (order.indexOf(b.id) + 99) % 99 || a.title.localeCompare(b.title));
+const kindOf = (id: string) => ({ naruto: 'anime', 'attack-on-titan': 'anime', lofi: 'music', aetheria: 'build', apicrafter: 'build', 'research-rabbit-holes': 'research' } as Record<string, string>)[id] ?? 'quest';
+const glyph: Record<string, string> = { anime: 'M6 40 Q20 10 34 30 T62 18', music: 'M6 30 Q14 8 22 30 T38 30 T54 30 T66 30', build: 'M8 36 L8 14 L34 14 L34 36 Z M34 24 L62 24', research: 'M10 30 Q10 10 34 10 Q58 10 58 30 Q58 46 34 46 Q22 46 22 34 Q22 26 34 26', quest: 'M6 40 L34 8 L62 40 Z' };
+---
+<Base title="Side quests" description="Anime, lo-fi music, a few builds and a lot of reading. The things I do because I want to.">
+  <div class="band world">
+    <div class="wrap">
+      <p class="role org">Side quests</p>
+      <h1>The things I do because I want to</h1>
+      <p class="lede">Not on the career path, all of them part of how I think. Orange is the colour of this corner of the site, and only this corner.</p>
+      <div class="grid">
+        {quests.map((q, i) => (
+          <a class="card q" href={q.url} style={`--tilt:${i % 2 ? 0.6 : -0.6}deg`}>
+            <svg viewBox="0 0 70 50" aria-hidden="true"><path pathLength="1" d={glyph[kindOf(q.id)]} /></svg>
+            <p class="k">{kindOf(q.id)}</p>
+            <h3>{q.title}</h3>
+            <p class="s">{q.summary}</p>
+            <span class="go">Open the quest &rarr;</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
+</Base>
+<style>
+  .org { color: var(--org); }
+  .world { background: radial-gradient(900px 400px at 85% 0%, rgba(255, 159, 67, .09), transparent 70%); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 22px; margin-top: 30px; }
+  .q { display: flex; flex-direction: column; gap: 6px; border-color: rgba(255, 159, 67, .45); transform: rotate(var(--tilt)); }
+  a.q:hover { border-color: var(--org); transform: rotate(0) translateY(-3px); }
+  .q svg { width: 70px; height: 50px; }
+  .q path { fill: none; stroke: var(--org); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; stroke-dashoffset: 0; }
+  a.q:hover path { animation: draw .9s ease; }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  .k { margin: 0; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--org); }
+  .q h3 { margin: 0; font-size: 28px; }
+  .s { margin: 0; font-size: 14.5px; color: var(--ink-2); }
+  .go { margin-top: auto; padding-top: 10px; color: var(--org); font-size: 14px; }
+  @media (prefers-reduced-motion: reduce) { a.q:hover path { animation: none; } }
+</style>

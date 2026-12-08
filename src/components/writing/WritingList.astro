@@ -1,0 +1,33 @@
+---
+import type { ListItem } from '../../lib/content';
+import PostCard from './PostCard.astro';
+import SeriesCard from './SeriesCard.astro';
+interface Props { items: ListItem[]; page: number; pages: number; total: number; parts: number }
+const { items, page, pages, total, parts } = Astro.props;
+const href = (n: number) => (n === 1 ? '/writing/' : `/writing/${n}/`);
+---
+<div class="band">
+  <div class="wrap">
+    <p class="role">Writing</p>
+    <h1>Notes from the blackboard</h1>
+    <p class="lede">Short essays on when to reach for which design, with a sketch where a sketch helps. {parts} pieces so far{page > 1 ? ` · page ${page} of ${pages}` : ''}.</p>
+    <div class="grid">
+      {items.map((it) => it.kind === 'series'
+        ? <div class="span2"><SeriesCard series={it.series} /></div>
+        : <PostCard post={it.post} featured={it.post.data.featured && page === 1} />)}
+    </div>
+    {pages > 1 && (
+      <nav class="pager" aria-label="Writing pages">
+        {page > 1 && <a class="btn" href={href(page - 1)}>Newer</a>}
+        {Array.from({ length: pages }, (_, i) => i + 1).map((n) => <a class="btn" href={href(n)} aria-current={n === page ? 'page' : undefined} aria-pressed={n === page}>{n}</a>)}
+        {page < pages && <a class="btn more" href={href(page + 1)}>See more</a>}
+      </nav>
+    )}
+  </div>
+</div>
+<style>
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 18px; margin-top: 28px; }
+  .span2 { grid-column: 1 / -1; }
+  .pager { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 36px; }
+  .more { border-color: var(--yel); color: var(--yel); }
+</style>

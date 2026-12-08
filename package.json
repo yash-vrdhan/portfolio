@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/postbuild.mjs",
     "preview": "astro preview",
     "index": "node scripts/build-index.mjs",
     "check": "astro check"
@@ -13,6 +13,7 @@
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",
     "@fontsource-variable/inter": "^5.3.1",
+    "@huggingface/transformers": "3.8.1",
     "astro": "^7.4.14",
     "gray-matter": "^4.0.3",
     "katex": "^0.19.1",
@@ -20,6 +21,7 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
-    "@huggingface/transformers": "3.8.1"
+    "github-slugger": "^2.0.0",
+    "yaml": "^2.9.1"
   }
 }

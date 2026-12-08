@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro';
+import WritingList from '../../components/writing/WritingList.astro';
+import { writingItems, posts } from '../../lib/content';
+export async function getStaticPaths({ paginate }: any) {
+  const items = await writingItems();
+  const parts = (await posts()).length;
+  // page 1 lives at /writing/, so only pages 2+ are generated here
+  return paginate(items, { pageSize: 10 }).filter((p: any) => p.params.page && Number(p.params.page) > 1).map((p: any) => ({ ...p, props: { ...p.props, parts, total: items.length } }));
+}
+const { page, parts, total } = Astro.props;
+---
+<Base title={`Writing, page ${page.currentPage}`}>
+  <WritingList items={page.data} page={page.currentPage} pages={page.lastPage} total={total} parts={parts} />
+</Base>

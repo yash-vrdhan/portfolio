@@ -1,0 +1,32 @@
+---
+import type { Related } from '../../lib/content';
+import { CLUSTER_COLOR } from '../../lib/site';
+interface Props { items: Related[]; heading?: string }
+const { items, heading = 'Related on the map' } = Astro.props;
+const label = (r: Related) => (r.dir === 'in' ? { 'written-up-in': 'wrote about it', 'part-of': 'part', built: 'built by', teaches: 'taught by', 'inspired-by': 'inspired', uses: 'used by', implements: 'implemented by' }[r.rel] ?? r.rel : r.rel).replace(/-/g, ' ');
+---
+{items.length > 0 && (
+  <section class="rel" aria-label={heading}>
+    <h2 class="cm">{heading}</h2>
+    <ul>
+      {items.map((r) => (
+        <li>
+          {r.url
+            ? <a class="chip" href={r.url} style={`--c:${CLUSTER_COLOR[r.cluster ?? 'writing']}`}><i>{label(r)}</i><b>{r.label}</b></a>
+            : <span class="chip plain"><i>{label(r)}</i><b>{r.label}</b></span>}
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+<style>
+  .rel { margin-top: 56px; padding-top: 24px; border-top: 1px dashed var(--line-2); }
+  h2 { font-size: 26px; margin: 0 0 14px; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { display: inline-flex; flex-direction: column; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line-2); text-decoration: none; line-height: 1.25; }
+  a.chip { border-color: color-mix(in srgb, var(--c, #888) 55%, transparent); }
+  a.chip:hover { border-color: var(--c); background: color-mix(in srgb, var(--c) 10%, transparent); }
+  i { font-style: normal; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); }
+  b { font-weight: 500; font-size: 15px; color: var(--ink); }
+  .plain b { color: var(--ink-2); }
+</style>

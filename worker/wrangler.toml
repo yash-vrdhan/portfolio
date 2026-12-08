@@ -1,0 +1,32 @@
+name = "portfolio-ask"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Origins that may call /ask (comma separated, exact match).
+ALLOWED_ORIGINS = "https://yash-vrdhan.github.io,http://localhost:4321"
+# Where the deployed index lives; chunk text is read from here, never from the request.
+SITE_URL = "https://yash-vrdhan.github.io"
+MODEL = "claude-haiku-5-5"
+# Total tokens (input + output) the bot may spend per UTC day before it answers 429.
+DAILY_TOKEN_BUDGET = "300000"
+RATE_PER_MIN = "10"
+RATE_PER_DAY = "40"
+
+# Daily token budget. Create with: npx wrangler kv namespace create BUDGET, then paste the id here.
+[[kv_namespaces]]
+binding = "BUDGET"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# Per-IP rate limit (exact counters, per minute and per day).
+[[durable_objects.bindings]]
+name = "LIMITER"
+class_name = "RateLimiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RateLimiter"]
+
+# Secrets (never in this file):
+#   npx wrangler secret put ANTHROPIC_API_KEY
+#   npx wrangler secret put TURNSTILE_SECRET     (optional)

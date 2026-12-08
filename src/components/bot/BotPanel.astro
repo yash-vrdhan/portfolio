@@ -1,4 +1,90 @@
 ---
-// STUB: replaced by the owner of src/components/bot/
+import { SUGGESTED } from '../../../scripts/lib/suggested.js';
 ---
-<div data-stub="BotPanel"></div>
+<section class="bot" aria-labelledby="bot-h" data-bot>
+  <div class="head">
+    <h3 id="bot-h">Ask me</h3>
+    <div class="modes" role="group" aria-label="Retrieval mode">
+      <button type="button" class="btn mode" data-mode="vector" aria-pressed="true">Vector search</button>
+      <button type="button" class="btn mode" data-mode="graph" aria-pressed="false">Graph RAG</button>
+    </div>
+  </div>
+
+  <p class="status" role="status" data-status>Ready. Pick a question or type your own.</p>
+
+  <ul class="chips" aria-label="Suggested questions">
+    {SUGGESTED.map((s) => (
+      <li><button type="button" class="btn chip" data-chip data-q={s.q} data-a={s.a} data-nodes={s.nodes.join(',')}>{s.q}</button></li>
+    ))}
+  </ul>
+
+  <form class="ask" autocomplete="off">
+    <label class="sr-only" for="bot-q">Ask anything about my work</label>
+    <input id="bot-q" name="q" type="text" placeholder="Ask anything about my work" maxlength="300" />
+    <button class="btn go" type="submit">Ask</button>
+    <button class="btn" type="button" data-clear aria-label="Clear the answer and the map highlight">Clear</button>
+  </form>
+
+  <div class="scroll">
+    <div class="out" aria-live="polite" data-out></div>
+    <div class="sel" data-selected tabindex="-1" hidden></div>
+    <h4 class="hits-h" data-hits-title></h4>
+    <ol class="hits" data-hits></ol>
+  </div>
+
+  <p class="how" data-how></p>
+</section>
+
+<script>
+  import { initBot } from '../../scripts/bot/panel';
+  const run = () => document.querySelectorAll<HTMLElement>('[data-bot]').forEach(initBot);
+  run();
+  document.addEventListener('astro:page-load', run);
+</script>
+
+<style>
+  .bot { display: flex; flex-direction: column; gap: 12px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); min-height: 460px; max-height: min(720px, 90vh); }
+  .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .head h3 { margin: 0; font-size: 26px; }
+  .modes { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mode { font-size: 14px; padding: 0 14px; }
+  .status { margin: 0; font-size: 13px; color: var(--mute); }
+  .status.warn { color: var(--org); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+  .chip { font-size: 14px; line-height: 1.3; padding: 8px 14px; text-align: left; color: var(--ink-2); }
+  .ask { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ask input { flex: 1 1 180px; min-height: 44px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line-2); background: #111317; color: var(--ink); font: inherit; font-size: 15px; }
+  .ask input:focus-visible { outline: 2px solid var(--yel); outline-offset: 2px; }
+  .go { border-color: var(--yel); color: var(--yel); }
+  .scroll { overflow: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+  .out :global(p) { margin: 0 0 8px; }
+  .out :global(.q) { color: var(--mute); font-size: 14px; }
+  .out :global(.lead) { font-family: var(--serif); font-size: 21px; color: var(--ink); }
+  .out :global(.streamed) { color: var(--ink); font-size: 16px; line-height: 1.6; }
+  .out :global(.note) { color: var(--mute); font-size: 14px; }
+  .out :global(.cites) { display: flex; flex-wrap: wrap; gap: 8px; }
+  .out :global(.cite) { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line-2); font-size: 13px; color: var(--teal); text-decoration: none; }
+  .out :global(.cite:hover) { border-color: var(--yel); color: var(--yel); }
+  .out :global(.ref) { color: var(--yel); font-size: 12px; vertical-align: super; text-decoration: none; padding: 0 1px; }
+  .out :global(.cards) { display: grid; gap: 8px; }
+  .out :global(.pass) { display: grid; gap: 2px; padding: 12px 14px; }
+  .out :global(.pass .where) { font-size: 12px; color: var(--teal); }
+  .out :global(.pass .snip) { font-size: 14px; color: var(--ink-2); }
+  .out :global(.sources) { margin: 6px 0 0; padding-left: 1.4em; font-size: 13px; color: var(--mute); }
+  .sel { border: 1px solid var(--yel); border-radius: 12px; padding: 12px 14px; }
+  .sel :global(p) { margin: 4px 0 8px; font-size: 14px; color: var(--ink-2); }
+  .sel :global(.kicker) { margin: 0; font-size: 12px; color: var(--mute); text-transform: capitalize; }
+  .sel :global(strong) { font-size: 20px; font-weight: 400; display: block; }
+  .hits-h { margin: 4px 0 0; font-size: 13px; font-weight: 500; color: var(--mute); }
+  .hits { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .hits :global(.hit) { display: grid; grid-template-columns: 22px 1fr auto; gap: 2px 8px; align-items: baseline; font-size: 14px; }
+  .hits :global(.hit .n) { color: var(--yel); font-size: 12px; text-align: center; }
+  .hits :global(.hit a) { color: var(--ink); }
+  .hits :global(.score) { color: var(--grn); font-variant-numeric: tabular-nums; font-size: 13px; }
+  .hits :global(.bar) { grid-column: 2 / 4; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--teal) var(--w), var(--line) var(--w)); }
+  .hits :global(.snip) { grid-column: 2 / 4; margin: 0; font-size: 13px; color: var(--mute); }
+  .hits :global(.edge) { grid-template-columns: 1fr auto; }
+  .hits :global(.edge .rel) { color: var(--teal); font-style: normal; font-family: var(--serif); }
+  .hits :global(.hop) { color: var(--mute); font-size: 12px; }
+  .how { margin: 0; font-size: 12.5px; color: var(--mute); line-height: 1.5; }
+</style>

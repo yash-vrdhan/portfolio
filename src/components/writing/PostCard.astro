@@ -1,0 +1,30 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { nodeUrl } from '../../lib/site';
+import { fmtDate, readingTime } from '../../lib/content';
+interface Props { post: CollectionEntry<'writing'>; featured?: boolean }
+const { post, featured = false } = Astro.props;
+const medium = post.data.links.external?.includes('medium.com');
+---
+<a class:list={['card pc', { feat: featured }]} href={nodeUrl('writing', post.id)}>
+  <p class="meta"><span>{fmtDate(post.data.date)}</span><span>{readingTime(post)} min read</span>{medium && <span class="med">on Medium too</span>}</p>
+  <h3>{post.data.title}</h3>
+  <p class="sum">{post.data.summary}</p>
+  <p class="tags">{post.data.tags.slice(0, 4).map((t) => <span class="tg">{t}</span>)}</p>
+  <svg class="uline" viewBox="0 0 200 8" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5 Q40 1 80 4 T198 3" /></svg>
+</a>
+<style>
+  .pc { position: relative; display: flex; flex-direction: column; gap: 8px; height: 100%; overflow: hidden; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 13px; color: var(--mute); }
+  .med { color: var(--grn); }
+  h3 { margin: 0; font-size: 26px; }
+  .feat h3 { font-size: 32px; }
+  .sum { margin: 0; color: var(--ink-2); font-size: 15px; }
+  .tags { margin: auto 0 0; padding-top: 6px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .tg { font-size: 12px; color: var(--mute); }
+  .tg::before { content: '#'; }
+  .uline { position: absolute; left: 18px; right: 18px; bottom: 6px; width: calc(100% - 36px); height: 6px; opacity: 0; transition: opacity .25s; }
+  .uline path { fill: none; stroke: var(--yel); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .pc:hover .uline { opacity: 1; }
+  .pc:hover .uline path { stroke-dashoffset: 0; transition: stroke-dashoffset .5s ease; }
+</style>

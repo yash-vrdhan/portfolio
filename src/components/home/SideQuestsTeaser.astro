@@ -1,4 +1,36 @@
 ---
-// STUB: replaced by the owner of src/components/home/
+import { allNodes } from '../../lib/content';
+const order = ['naruto', 'attack-on-titan', 'lofi', 'aetheria', 'apicrafter', 'research-rabbit-holes'];
+const all = (await allNodes()).filter((n) => n.cluster === 'sidequests');
+const quests = order.map((id) => all.find((n) => n.id === id)).filter((n): n is NonNullable<typeof n> => !!n);
+const tag: Record<string, string> = { naruto: 'anime', 'attack-on-titan': 'anime', lofi: 'music', aetheria: 'build', apicrafter: 'build', 'research-rabbit-holes': 'reading' };
+const line: Record<string, string> = { naruto: 'Growth is gradient descent.', 'attack-on-titan': 'Room to choose the hard problem.', lofi: 'From ear to theory, one chord at a time.', aetheria: 'Shaders and 3D realms, for taste.', apicrafter: 'A developer CLI, live on PyPI.', 'research-rabbit-holes': 'Reading until it clicks.' };
 ---
-<div data-stub="SideQuestsTeaser"></div>
+<section class="band sq" id="side-quests" aria-labelledby="sq-h">
+  <div class="wrap">
+    <p class="role">Side quests</p>
+    <h2 id="sq-h">Quests off the main road</h2>
+    <p class="lede">Orange means side quest, here and everywhere on this site.</p>
+    <div class="grid">
+      {quests.map((q) => (
+        <a class="card q reveal" href={q.url}>
+          <span class="k">{tag[q.id]}</span>
+          <h3>{q.title}</h3>
+          <p>{line[q.id] ?? q.summary}</p>
+        </a>
+      ))}
+    </div>
+    <p class="more"><a class="btn" href="/side-quests/">All side quests</a></p>
+  </div>
+</section>
+<style>
+  .role { color: var(--org); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; margin-top: 22px; }
+  .q { border-color: rgba(255, 159, 67, .45); display: flex; flex-direction: column; gap: 4px; }
+  a.q:hover { border-color: var(--org); }
+  .k { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--org); }
+  h3 { margin: 0; font-size: 26px; }
+  p { margin: 0; font-size: 14.5px; color: var(--ink-2); }
+  .more { margin-top: 22px; }
+  .more .btn:hover { border-color: var(--org); color: var(--org); }
+</style>

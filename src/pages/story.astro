@@ -1,0 +1,59 @@
+---
+import Base from '../layouts/Base.astro';
+import StoryScene from '../components/three/StoryScene.astro';
+import { MILESTONES } from '../data/story';
+---
+<Base title="My story, as gradient descent" description="A career told as gradient descent: the loss surface, the path, and what each step taught me.">
+  <section class="band story-page">
+    <div class="wrap">
+      <p class="role">My story</p>
+      <h1>As gradient descent</h1>
+      <p class="lede">
+        The surface is the gap between what I can build and what I want to build. Each step moved the ball downhill,
+        sometimes with a bit of momentum and an overshoot. Scroll the timeline and the ball rolls with you.
+      </p>
+      <div class="split">
+        <ol class="timeline">
+          {MILESTONES.map((m, i) => (
+            <li id={m.id} data-milestone class="step">
+              <p class="num cm"><span>{i + 1}</span> {m.when}</p>
+              <h2>{m.title}</h2>
+              <p class="body">{m.body}</p>
+              <p class="learn">What this step taught me</p>
+              <ul class="chips">{m.learned.map((c) => <li>{c}</li>)}</ul>
+              <a class="more" href={m.href.replace('/story/', '/story/')}>{m.linkLabel} <span aria-hidden="true">&rarr;</span></a>
+            </li>
+          ))}
+        </ol>
+        <aside class="sticky" aria-label="Loss surface">
+          <StoryScene mode="scroll" />
+        </aside>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .split { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr); gap: clamp(20px, 4vw, 56px); align-items: start; margin-top: 28px; }
+  .sticky { position: sticky; top: 84px; height: calc(100svh - 108px); min-height: 420px; }
+  .timeline { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  .step { position: relative; min-height: 62vh; padding: 12px 0 28px 30px; border-left: 2px solid var(--line-2); scroll-margin-top: 30vh; display: flex; flex-direction: column; justify-content: center; opacity: .5; transition: opacity .4s, border-color .4s; }
+  .step:global(.is-active) { opacity: 1; border-left-color: var(--yel); }
+  .step:last-child { min-height: 70vh; }
+  .step::before { content: ''; position: absolute; left: -7px; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--mute); transform: translateY(-50%); }
+  .step:global(.is-active)::before { background: var(--yel); border-color: var(--yel); }
+  .num { margin: 0 0 6px; color: var(--yel); font-size: 20px; display: flex; align-items: center; gap: 10px; }
+  .num span { display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid var(--yel); border-radius: 50%; font: 500 14px var(--sans); }
+  .step h2 { font-size: clamp(26px, 3vw, 36px); margin: 0 0 10px; }
+  .body { color: var(--ink-2); font-size: 17px; margin: 0 0 14px; max-width: 34em; }
+  .learn { margin: 0 0 8px; font-size: 13px; color: var(--mute); text-transform: uppercase; letter-spacing: .07em; }
+  .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0 0 14px; }
+  .chips li { padding: 4px 12px; border-radius: 99px; border: 1px solid var(--line-2); font-size: 14px; color: var(--yel); }
+  .more { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; }
+  @media (max-width: 900px) {
+    .split { grid-template-columns: minmax(0, 1fr); }
+    .sticky { order: -1; top: 60px; height: 40svh; min-height: 300px; z-index: 3; }
+    .step { min-height: 50vh; opacity: .75; }
+  }
+  @media (prefers-reduced-motion: reduce) { .step { transition: none; } }
+</style>

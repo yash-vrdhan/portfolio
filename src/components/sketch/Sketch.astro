@@ -1,0 +1,39 @@
+---
+import { scenes } from './scenes';
+interface Props { name: string; caption?: boolean; class?: string }
+const { name, caption = true, class: cls = '' } = Astro.props;
+const scene = scenes[name]?.();
+---
+{scene && (
+  <figure class={`sk ${cls}`} data-sketch={name}>
+    <button type="button" class="sk-zoom" aria-label="Open this sketch full screen">Zoom</button>
+    <Fragment set:html={scene.svg} />
+    {caption && <figcaption>{scene.caption}</figcaption>}
+  </figure>
+)}
+
+<script>
+  import '../../scripts/sketch/sketch';
+</script>
+
+<style is:global>
+  figure.sk { position: relative; margin: 2em 0; padding: 14px 14px 10px; border: 1px solid var(--line); border-radius: 14px; background: #1a1d23; max-width: 100%; }
+  figure.sk .sk-svg { width: 100%; height: auto; display: block; overflow: visible; }
+  figure.sk figcaption { margin-top: 6px; text-align: center; font-family: var(--serif); font-size: 17px; color: var(--mute); }
+  figure.sk.zoomable { cursor: zoom-in; }
+  figure.sk .sk-zoom { position: absolute; top: 10px; right: 10px; z-index: 2; min-height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line-2); background: rgba(22, 24, 29, .85); color: var(--mute); font: 13px var(--sans); cursor: zoom-in; opacity: .0; transition: opacity .2s; }
+  figure.sk:hover .sk-zoom, figure.sk .sk-zoom:focus-visible { opacity: 1; }
+  @media (hover: none) { figure.sk .sk-zoom { opacity: 1; } }
+  .st { stroke-linecap: round; stroke-linejoin: round; opacity: .95; }
+  .st.ft { opacity: .5; }
+  .armed .st { stroke-dasharray: 1 2; stroke-dashoffset: 1; }
+  .armed.drawn .st { stroke-dashoffset: 0; transition: stroke-dashoffset var(--d, .6s) cubic-bezier(.3, .6, .4, 1) var(--t, 0s); }
+  .armed .tx, .armed .pop { opacity: 0; }
+  .armed.drawn .tx, .armed.drawn .pop { opacity: 1; transition: opacity .5s ease var(--t, 0s); }
+  .sk.static .st, .sk.static .tx, .sk.static .pop { transition: none !important; }
+  #sk-lightbox { width: min(1200px, 96vw); max-height: 94vh; padding: 18px; border: 1px solid var(--line-2); border-radius: 16px; background: #181b21; color: var(--ink); }
+  #sk-lightbox::backdrop { background: rgba(10, 11, 14, .86); }
+  #sk-lightbox .sk-close { position: absolute; top: 12px; right: 12px; z-index: 3; min-height: 40px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line-2); background: transparent; color: var(--ink); font: 14px var(--sans); cursor: pointer; }
+  #sk-lightbox figure.sk { margin: 24px 0 0; border: 0; background: transparent; }
+  #sk-lightbox .sk-hint { margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--mute); }
+</style>

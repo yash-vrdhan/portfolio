@@ -1,0 +1,50 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getEntries } from '../../lib/content';
+import { CLUSTER_COLOR, CLUSTER_LABEL, nodeUrl } from '../../lib/site';
+const all = await getEntries('projects');
+const order = ['agents', 'graphs', 'systems', 'sidequests'];
+const sort = (a: any, b: any) => Number(b.data.featured) - Number(a.data.featured) || (a.data.order ?? 99) - (b.data.order ?? 99) || +b.data.date - +a.data.date;
+const groups = order.map((c) => ({ c, items: all.filter((p) => p.data.cluster === c).sort(sort) })).filter((g) => g.items.length);
+---
+<Base title="Projects" description="Agent systems, a vector search engine, a P2P messenger and a few side quests. What each one is, what was hard, and the numbers that shipped.">
+  <div class="band">
+    <div class="wrap">
+      <p class="role">Projects</p>
+      <h1>Things I built, and why</h1>
+      <p class="lede">Grouped by what they are about. The coloured edge is the same colour the map uses for that cluster. <em>Starred</em> ones are the ones to start with.</p>
+      {groups.map(({ c, items }) => (
+        <section class="grp" style={`--c:${CLUSTER_COLOR[c]}`}>
+          <h2 class="cm"><i></i>{CLUSTER_LABEL[c]}</h2>
+          <div class="grid">
+            {items.map((p) => (
+              <a class:list={['card pj', { feat: p.data.featured }]} href={nodeUrl('projects', p.id)}>
+                <p class="top"><span class="cl">{CLUSTER_LABEL[c]}</span>{p.data.featured && <span class="star" title="Featured">&#9733; start here</span>}</p>
+                <h3>{p.data.title}</h3>
+                <p class="sum">{p.data.summary}</p>
+                {p.data.facts[0] && <p class="fact">{p.data.facts[0]}</p>}
+                <p class="stack">{p.data.stack.slice(0, 5).map((s) => <span class="pill">{s}</span>)}</p>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  </div>
+</Base>
+<style>
+  .grp { margin-top: 48px; }
+  .grp h2 { display: flex; align-items: center; gap: 12px; font-size: 30px; color: var(--c); }
+  .grp h2 i { width: 28px; height: 4px; border-radius: 4px; background: var(--c); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 18px; }
+  .pj { display: flex; flex-direction: column; gap: 8px; border-left: 4px solid var(--c); }
+  a.pj:hover { border-color: var(--c); }
+  .top { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: 12.5px; color: var(--c); }
+  .star { color: var(--yel); }
+  .pj h3 { margin: 0; font-size: 30px; }
+  .sum { margin: 0; font-size: 15px; color: var(--ink-2); }
+  .fact { margin: 0; font-size: 14px; color: var(--grn); }
+  .fact::before { content: '\2713  '; }
+  .stack { margin: auto 0 0; padding-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .stack .pill { min-height: 26px; font-size: 12px; padding: 0 10px; color: var(--ink-2); }
+</style>

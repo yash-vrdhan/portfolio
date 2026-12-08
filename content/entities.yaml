@@ -2,7 +2,6 @@
 # Edges in frontmatter may point at any node id or any id listed here.
 - { id: me, name: Yash, kind: person }
 - { id: cognida, name: Cognida.ai, kind: org }
-- { id: chandigarh-university, name: Chandigarh University, kind: org }
 - { id: gdg-agentathon-2025, name: GDG Agentathon 2025, kind: event }
 - { id: google-adk, name: Google ADK, kind: tool }
 - { id: autogen, name: Microsoft AutoGen, kind: tool }

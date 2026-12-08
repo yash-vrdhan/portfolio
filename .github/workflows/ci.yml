@@ -1,0 +1,98 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      PUBLIC_BOT_URL: ${{ vars.PUBLIC_BOT_URL }}
+      LATTICE_REF: ${{ vars.LATTICE_REF || 'main' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Same emsdk version Lattice's own CI builds with.
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 7.0.1
+          actions-cache-folder: emsdk-cache
+
+      # Embeddings are keyed by the sha256 of each chunk's text, so a warm cache only re-embeds what changed.
+      - name: Cache embeddings and the model
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/embeddings.json
+            .cache/hf
+          key: embeddings-${{ hashFiles('content/**', 'scripts/build-index.mjs', 'scripts/lib/**') }}
+          restore-keys: embeddings-
+
+      - run: npm ci
+
+      - name: Build Lattice (C++ to WebAssembly)
+        run: bash scripts/build-lattice.sh
+
+      - name: Build the search index
+        run: npm run index
+
+      - name: Build the site
+        run: npm run build
+
+      - name: Job summary
+        run: |
+          node -e '
+            const m = JSON.parse(require("fs").readFileSync("public/index/meta.json", "utf8"));
+            const kb = (m.bytes / 1024).toFixed(0);
+            console.log(`Index: **${m.chunks} chunks, ${m.nodes} nodes, ${m.edges} edges, ${kb} KB**, built in ${m.seconds}s with ${m.embedder === "minilm" ? m.model : "the hash embedder (not for publishing)"}, commit \`${String(m.commit).slice(0, 7)}\``);
+          ' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Refuse to ship the offline embedder
+        run: |
+          node -e 'const m = JSON.parse(require("fs").readFileSync("public/index/meta.json","utf8")); if (m.embedder !== "minilm") { console.error("index was built with the " + m.embedder + " embedder"); process.exit(1); }'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      # `secrets` cannot be used in a job-level `if`, so copy it into env and test that per step.
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Deploy to Cloudflare Pages
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=yash-portfolio --branch=main
+
+      - name: Skipped
+        if: env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == ''
+        run: echo "Cloudflare secrets are not set, so nothing was deployed." >> "$GITHUB_STEP_SUMMARY"

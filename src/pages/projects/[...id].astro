@@ -1,0 +1,78 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Related from '../../components/writing/Related.astro';
+import SketchTemplates from '../../components/sketch/SketchTemplates.astro';
+import { getEntries, related, fmtDate, markerNames } from '../../lib/content';
+import { CLUSTER_COLOR, CLUSTER_LABEL } from '../../lib/site';
+
+export async function getStaticPaths() {
+  return (await getEntries('projects')).map((p) => ({ params: { id: p.id }, props: { p } }));
+}
+const { p } = Astro.props;
+const { Content } = await render(p);
+const rel = await related('projects', p.id);
+const d = p.data;
+const accent = CLUSTER_COLOR[d.cluster];
+const range = `${new Date(d.date).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' })}${d.end ? ' to ' + new Date(d.end).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''}`;
+---
+<Base title={d.title} description={d.summary}>
+  <article class="band" style={`--c:${accent}`}>
+    <div class="wrap">
+      <header class="hero">
+        <p class="kick"><a href="/projects/">Projects</a> <span aria-hidden="true">/</span> <span class="cl">{CLUSTER_LABEL[d.cluster]}</span></p>
+        <h1 class="cm">{d.title}</h1>
+        <p class="lede">{d.summary}</p>
+        <p class="meta">{range}{d.role && <> · {d.role}</>}</p>
+        {d.stack.length > 0 && <ul class="stack">{d.stack.map((s) => <li class="pill">{s}</li>)}</ul>}
+        <p class="links">
+          {d.links.repo && <a class="btn" href={d.links.repo} rel="noopener">Repository</a>}
+          {d.links.demo && <a class="btn" href={d.links.demo} rel="noopener">Live demo</a>}
+          {d.links.external && <a class="btn" href={d.links.external} rel="noopener">Read more</a>}
+        </p>
+      </header>
+      <div class="cols">
+        <div>
+          <div class="prose" data-sketch-host><Content /></div>
+          {p.id === 'lattice' && (
+            <figure class="chart">
+              <div class="paper"><img src="/img/lattice-recall-qps.svg" alt="Recall at 10 against queries per second for Flat and HNSW on SIFT 100k, L2 distance" width="504" height="324" loading="lazy" /></div>
+              <figcaption>Recall against speed on SIFT 100k (128 dimensions, L2). Up and to the right is better; HNSW buys 25x the throughput for a sliver of recall.</figcaption>
+            </figure>
+          )}
+        </div>
+        {d.facts.length > 0 && (
+          <aside class="facts">
+            <h2 class="cm">Shipped facts</h2>
+            <ul>{d.facts.map((f) => <li>{f}</li>)}</ul>
+          </aside>
+        )}
+      </div>
+      <Related items={rel} />
+    </div>
+  </article>
+  <SketchTemplates names={markerNames(p.body)} />
+</Base>
+<style>
+  .kick { margin: 0 0 8px; font-size: 14px; color: var(--mute); }
+  .kick a { color: var(--mute); }
+  .cl { color: var(--c); }
+  .hero { padding-left: 20px; border-left: 4px solid var(--c); }
+  .hero h1 { margin-bottom: 10px; }
+  .meta { margin: 0 0 14px; color: var(--mute); font-size: 14px; }
+  .stack { list-style: none; margin: 0 0 18px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .stack .pill { color: var(--ink-2); }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+  .cols { display: grid; gap: 40px; margin-top: 36px; grid-template-columns: minmax(0, 1fr); }
+  .prose { max-width: 44rem; }
+  .facts { align-self: start; border: 1px solid var(--grn); border-radius: 14px; padding: 18px 20px; background: rgba(131, 193, 103, .05); }
+  .facts h2 { font-size: 24px; color: var(--grn); margin: 0 0 8px; }
+  .facts ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 14.5px; color: var(--ink); }
+  .facts li { padding-left: 20px; position: relative; }
+  .facts li::before { content: '\2713'; position: absolute; left: 0; color: var(--grn); }
+  .chart { margin: 32px 0 0; max-width: 44rem; }
+  .paper { background: #fff; border-radius: 6px; padding: 10px; transform: rotate(-.6deg); box-shadow: 0 8px 30px rgba(0, 0, 0, .35); }
+  .paper img { display: block; width: 100%; height: auto; }
+  .chart figcaption { margin-top: 10px; font-size: 14px; color: var(--mute); }
+  @media (min-width: 1000px) { .cols { grid-template-columns: minmax(0, 1fr) 340px; } .facts { position: sticky; top: 90px; } }
+</style>

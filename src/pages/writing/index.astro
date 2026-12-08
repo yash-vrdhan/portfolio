@@ -1,0 +1,11 @@
+---
+import Base from '../../layouts/Base.astro';
+import WritingList from '../../components/writing/WritingList.astro';
+import { writingItems, posts } from '../../lib/content';
+const items = await writingItems();
+const size = 10;
+const parts = (await posts()).length;
+---
+<Base title="Writing" description="Essays on agents, RAG, vector search and knowledge graphs, with chalk sketches. When to use which design, not just how.">
+  <WritingList items={items.slice(0, size)} page={1} pages={Math.max(1, Math.ceil(items.length / size))} total={items.length} parts={parts} />
+</Base>

@@ -1,4 +1,104 @@
 ---
-// STUB: replaced by the owner of src/components/three/
+import { CLUSTER_LABEL } from '../../lib/site';
 ---
-<div data-stub="MapScene"></div>
+<div class="map" data-map data-mode="vector">
+  <script type="application/json" id="map-cluster-labels" set:html={JSON.stringify(CLUSTER_LABEL)} />
+  <div class="map-stage">
+    <canvas
+      class="map-canvas"
+      tabindex="0"
+      role="application"
+      aria-label="Interactive 3D map of my work. Drag or use arrow keys to rotate, plus and minus to zoom, zero to reset, Escape to leave. A list of every item follows the map."
+    ></canvas>
+    <div class="map-labels" aria-hidden="true"></div>
+
+    <div class="map-top">
+      <p class="map-badge cm" aria-live="polite">embedding space · nearest by meaning</p>
+      <div class="map-modes" role="group" aria-label="Map layout">
+        <button class="mbtn" type="button" data-set-mode="vector" aria-pressed="true">Vectors</button>
+        <button class="mbtn" type="button" data-set-mode="graph" aria-pressed="false">Graph</button>
+      </div>
+    </div>
+
+    <div class="map-ctl" role="group" aria-label="Map view controls">
+      <button class="cbtn" type="button" data-zoom="in" aria-label="Zoom in"><span aria-hidden="true">+</span></button>
+      <button class="cbtn" type="button" data-zoom="out" aria-label="Zoom out"><span aria-hidden="true">&minus;</span></button>
+      <button class="cbtn" type="button" data-zoom="reset" aria-label="Reset view"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="cbtn" type="button" data-replay aria-pressed="false" aria-label="Replay the map by date"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button>
+    </div>
+
+    <p class="map-hint" aria-hidden="true">Click the map, then scroll to zoom. Drag to rotate.</p>
+    <div class="map-tip" role="presentation"><p class="tip-k"></p><p class="tip-t cm"></p><p class="tip-s"></p></div>
+    <div class="map-card" hidden>
+      <button class="card-close" type="button" aria-label="Close details">&times;</button>
+      <p class="card-kicker"></p>
+      <h3 class="card-title"></h3>
+      <p class="card-body"></p>
+      <a class="card-open btn" href="/">Open &rarr;</a>
+    </div>
+    <p class="map-status sr-only" role="status"></p>
+  </div>
+  <ul class="map-list" aria-label="All items on the map, grouped by cluster"></ul>
+</div>
+
+<script>
+  import { initMap } from '../../scripts/three/map';
+  initMap();
+</script>
+
+<style>
+  .map { position: relative; min-width: 0; }
+  .map-stage { position: relative; height: 100%; min-height: 580px; border: 1px solid var(--line-2); border-radius: var(--radius); overflow: hidden; background: radial-gradient(120% 90% at 50% 40%, #1d2128 0%, var(--board) 55%, #15171b 100%); }
+  .map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; outline-offset: -3px; }
+  .map-canvas:active { cursor: grabbing; }
+  .map-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .map :global(.ml) { position: absolute; left: 0; top: 0; white-space: nowrap; font-family: var(--serif); font-size: 14px; line-height: 16px; color: var(--ink); opacity: 0; will-change: transform, opacity; text-shadow: 0 0 3px var(--board), 0 0 6px var(--board), 0 1px 0 var(--board); }
+  .map :global(.ml-entity) { font-size: 12.5px; color: #c9ced6; font-style: italic; }
+  .map :global(.ml-cluster) { font-size: 17px; line-height: 22px; letter-spacing: .01em; color: var(--c, var(--ink)); }
+  .map :global(.ml-axis) { font-size: 12.5px; color: var(--mute); font-style: italic; }
+  .map :global(.ml-query) { color: var(--yel); font-size: 15px; }
+  .map :global(.ml-score), .map :global(.ml-rel) { color: var(--yel); font-size: 13px; font-family: var(--sans); font-weight: 500; text-shadow: 0 0 4px var(--board), 0 0 8px var(--board); }
+  .map :global(.ml-rel) { font-style: italic; font-family: var(--serif); font-size: 14px; }
+  .map :global(.ml.c-agents), .map :global(.ml-cluster.c-agents) { --c: var(--blue); }
+  .map :global(.ml.c-graphs) { --c: var(--teal); } .map :global(.ml.c-systems) { --c: var(--red); }
+  .map :global(.ml.c-sidequests) { --c: var(--org); } .map :global(.ml.c-writing) { --c: var(--chalk); }
+  .map :global(.ml-cluster) { color: var(--c); }
+
+  .map-top { position: absolute; left: 12px; right: 12px; top: 12px; display: flex; justify-content: space-between; gap: 10px; align-items: center; pointer-events: none; }
+  .map-badge { margin: 0; font-size: 15px; color: var(--ink-2); background: rgba(22,24,29,.8); padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); }
+  .map-modes { display: inline-flex; gap: 4px; padding: 3px; background: rgba(22,24,29,.85); border: 1px solid var(--line-2); border-radius: 99px; pointer-events: auto; }
+  .mbtn { min-height: 38px; min-width: 44px; padding: 0 14px; border-radius: 99px; border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 14px; cursor: pointer; }
+  .mbtn[aria-pressed='true'] { background: var(--yel); color: #16181d; font-weight: 500; }
+  .mbtn:hover:not([aria-pressed='true']) { color: var(--yel); }
+  .map-ctl { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .cbtn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(22,24,29,.88); color: var(--ink); font: 500 24px/1 var(--sans); cursor: pointer; transition: border-color .15s, color .15s; }
+  .cbtn:hover, .cbtn[aria-pressed='true'] { border-color: var(--yel); color: var(--yel); }
+  .map-hint { position: absolute; left: 50%; bottom: 14px; margin: 0; transform: translate(-50%, 6px); opacity: 0; transition: opacity .3s, transform .3s; background: rgba(22,24,29,.92); border: 1px solid var(--line-2); padding: 7px 14px; border-radius: 99px; font-size: 13px; color: var(--ink-2); pointer-events: none; white-space: nowrap; }
+  :global(.map-hint.on) { opacity: 1; transform: translate(-50%, 0); }
+  .map-tip { position: absolute; left: 0; top: 0; width: 250px; max-width: 70%; padding: 10px 12px; border-radius: 10px; background: rgba(16,18,22,.96); border: 1px solid var(--line-2); pointer-events: none; opacity: 0; transition: opacity .12s; z-index: 4; }
+  :global(.map-tip.on) { opacity: 1; }
+  .map-tip p { margin: 0; }
+  .tip-k { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+  .tip-t { font-size: 18px; line-height: 1.2; margin: 2px 0 4px !important; }
+  .tip-s { font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+  .map-card { position: absolute; left: 12px; bottom: 12px; width: min(340px, calc(100% - 82px)); padding: 14px 16px 16px; border-radius: 12px; background: rgba(16,18,22,.96); border: 1px solid var(--c, var(--line-2)); z-index: 5; }
+  .map-card[hidden] { display: none; }
+  .card-kicker { margin: 0 24px 2px 0; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--c); }
+  .card-title { font-size: 22px; margin: 0 0 6px; }
+  .card-body { margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-open { min-height: 40px; font-size: 14px; border-color: var(--c, var(--line-2)); }
+  .card-open[hidden] { display: none; }
+  .card-close { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; border: 0; background: transparent; color: var(--ink-2); font-size: 26px; cursor: pointer; }
+  .card-close:hover { color: var(--yel); }
+
+  .map-list { list-style: none; margin: 0; padding: 0; }
+  .map:not(.is-fallback) .map-list { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .is-fallback .map-canvas, .is-fallback .map-labels, .is-fallback .map-ctl, .is-fallback .map-modes, .is-fallback .map-hint { display: none; }
+  .is-fallback .map-stage { min-height: 0; padding: 12px; }
+  .is-fallback .map-list { position: relative; padding: 56px 12px 12px; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); z-index: 1; }
+  .map-list ul { list-style: none; padding: 0; margin: 4px 0 0; }
+  .map-list li a { display: inline-block; padding: 4px 0; }
+  .map-status { margin: 0; }
+  @media (max-width: 900px) { .map-stage { min-height: 460px; height: 460px; } .map-badge { font-size: 13px; } .map-hint { white-space: normal; width: 80%; text-align: center; } }
+  @media (max-width: 480px) { .map-badge { display: none; } .map-top { justify-content: flex-end; } }
+</style>

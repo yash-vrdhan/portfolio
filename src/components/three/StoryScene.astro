@@ -1,4 +1,99 @@
 ---
-// STUB: replaced by the owner of src/components/three/
+import { MILESTONES } from '../../data/story';
+interface Props { mode?: 'panel' | 'scroll' }
+const { mode = 'panel' } = Astro.props;
+const first = MILESTONES[0];
 ---
-<div data-stub="StoryScene"></div>
+<div class="story" data-story data-story-mode={mode}>
+  <div class="story-stage" role="group" aria-label="Loss surface with my career as a gradient descent path. Use the arrow keys to move between steps.">
+    <canvas class="story-canvas" aria-hidden="true"></canvas>
+    <div class="story-labels"></div>
+    <p class="story-loss cm" aria-hidden="true">loss <b>2.68</b><span class="bar"><i></i></span></p>
+    <p class="story-step cm" aria-hidden="true">Step 1 of {MILESTONES.length}</p>
+    <div class="story-dots" role="group" aria-label="Steps"></div>
+  </div>
+
+  {mode === 'panel' && (
+    <div class="story-panel" aria-live="polite">
+      <p class="sp-when cm">{first.when}</p>
+      <h3 class="sp-title">{first.title}</h3>
+      <p class="sp-body">{first.body}</p>
+      <p class="sp-learn">What this step taught me</p>
+      <ul class="sp-chips">{first.learned.map((c) => <li>{c}</li>)}</ul>
+      <a class="sp-link" href={first.href}>{first.linkLabel} <span aria-hidden="true">&rarr;</span></a>
+      <div class="sp-ctl" role="group" aria-label="Step controls">
+        <button type="button" class="btn" data-story-prev disabled aria-label="Previous step">&larr; Prev</button>
+        <button type="button" class="btn play" data-story-play aria-pressed="false" data-state="play"><span class="lbl">Play</span></button>
+        <button type="button" class="btn" data-story-next aria-label="Next step">Next &rarr;</button>
+      </div>
+    </div>
+  )}
+
+  {mode === 'panel' && (
+    <ol class="story-fallback">
+      {MILESTONES.map((m) => (
+        <li><p class="cm when">{m.when}</p><h3>{m.title}</h3><p>{m.body}</p><a href={m.href}>{m.linkLabel} &rarr;</a></li>
+      ))}
+    </ol>
+  )}
+</div>
+
+<script>
+  import { initStory } from '../../scripts/three/story';
+  initStory();
+</script>
+
+<style>
+  .story { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+  .story[data-story-mode='scroll'] { display: block; height: 100%; }
+  .story-stage { position: relative; min-height: 460px; border: 1px solid var(--line-2); border-radius: var(--radius); overflow: hidden; background: radial-gradient(110% 90% at 50% 35%, #1e232b 0%, var(--board) 60%, #14161a 100%); outline-offset: -3px; }
+  .story[data-story-mode='scroll'] .story-stage { height: 100%; min-height: 0; }
+  .story-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+  .story-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .story :global(.sl) { position: absolute; left: 0; top: 0; white-space: nowrap; font-family: var(--serif); color: var(--ink); text-shadow: 0 0 4px var(--board), 0 0 8px var(--board); will-change: transform; margin: 0; padding: 0; background: none; border: 0; }
+  .story :global(.sl-axis) { color: var(--mute); font-size: 15px; transform-origin: 0 0; translate: -50% -50%; }
+  .story :global(.sl-grad) { color: var(--yel); font-size: 20px; translate: -10% -100%; }
+  .story :global(.sl-mark) { pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 6px; translate: -13px -100%; font-size: 14px; color: var(--ink); min-height: 28px; }
+  .story :global(.sl-mark b) { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #8b919b; background: var(--board); font: 500 13px/1 var(--sans); color: var(--ink-2); flex: none; }
+  .story :global(.sl-mark span) { display: none; background: rgba(22,24,29,.85); padding: 2px 8px; border-radius: 99px; font-size: 14px; }
+  .story :global(.sl-mark em) { font-style: normal; color: var(--mute); margin-right: 2px; }
+  .story :global(.sl-mark.reached b) { border-color: var(--pcol, var(--blue)); color: var(--ink); }
+  .story :global(.sl-mark.on span) { display: inline; }
+  .story :global(.sl-mark.on b) { background: var(--yel); border-color: var(--yel); color: #16181d; transform: scale(1.18); }
+  .story :global(.sl-mark.on span) { color: var(--yel); border: 1px solid #f7d96f66; }
+  .story :global(.sl-mark:focus-visible) { outline: 2px solid var(--yel); outline-offset: 2px; border-radius: 99px; }
+  .story-loss { position: absolute; left: 14px; top: 12px; margin: 0; font-size: 18px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; background: rgba(22,24,29,.78); padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line); }
+  .story-loss b { color: var(--yel); font-weight: 400; min-width: 2.4em; font-variant-numeric: tabular-nums; }
+  .story-loss .bar { width: 54px; height: 6px; border-radius: 3px; background: var(--line-2); overflow: hidden; }
+  .story-loss .bar :global(i) { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--blue), var(--grn), var(--yel)); border-radius: 3px; }
+  .story-step { position: absolute; right: 14px; top: 12px; margin: 0; font-size: 16px; color: var(--mute); background: rgba(22,24,29,.78); padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line); }
+  .story-dots { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; justify-content: center; gap: 0; }
+  .story-dots :global(.sdot) { width: 30px; height: 44px; border: 0; background: none; cursor: pointer; display: grid; place-items: center; padding: 0; }
+  .story-dots :global(.sdot span) { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--mute); transition: all .2s; }
+  .story-dots :global(.sdot.done span) { background: var(--blue); border-color: var(--blue); }
+  .story-dots :global(.sdot[aria-current='step'] span) { background: var(--yel); border-color: var(--yel); transform: scale(1.5); }
+  .story-dots :global(.sdot:hover span) { border-color: var(--yel); }
+
+  .story-panel { display: none; flex-direction: column; gap: 0; padding: 22px 22px 20px; border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--panel); border-top: 3px solid var(--pc, var(--blue)); }
+  .story:global(.is-3d) .story-panel { display: flex; }
+  .sp-when { margin: 0 0 4px; font-size: 20px; color: var(--pc, var(--blue)); }
+  .sp-title { font-size: clamp(24px, 2.4vw, 30px); margin: 0 0 10px; }
+  .sp-body { margin: 0 0 14px; color: var(--ink-2); font-size: 16px; }
+  .sp-learn { margin: 0 0 8px; font-size: 13px; color: var(--mute); text-transform: uppercase; letter-spacing: .07em; }
+  .sp-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0 0 14px; }
+  .sp-chips :global(li) { padding: 4px 12px; border-radius: 99px; border: 1px solid var(--line-2); font-size: 13.5px; color: var(--yel); }
+  .sp-link { margin: 0 0 18px; font-size: 15px; align-self: flex-start; }
+  .sp-ctl { display: flex; gap: 8px; margin-top: auto; flex-wrap: wrap; }
+  .sp-ctl .btn:disabled { opacity: .4; cursor: default; border-color: var(--line-2); color: var(--mute); }
+  .sp-ctl .play { min-width: 96px; justify-content: center; border-color: var(--yel); color: var(--yel); }
+  .sp-ctl .play[aria-pressed='true'] { background: var(--yel); color: #16181d; }
+  .story-fallback { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .story-fallback li { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--panel); }
+  .story-fallback .when { margin: 0; color: var(--yel); font-size: 18px; }
+  .story-fallback h3 { font-size: 21px; margin: 2px 0 6px; }
+  .story-fallback p { margin: 0 0 8px; font-size: 15px; color: var(--ink-2); }
+  .story:global(.is-3d) .story-fallback { display: none; }
+  .story:not(:global(.is-3d)) .story-stage { display: none; }
+  @media (max-width: 900px) { .story { grid-template-columns: minmax(0, 1fr); } .story-stage { min-height: 400px; } }
+  @media (max-width: 480px) { .story-step { display: none; } .story-stage { min-height: 360px; } }
+</style>

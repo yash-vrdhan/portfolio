@@ -1,0 +1,119 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Related from '../../components/writing/Related.astro';
+import SketchTemplates from '../../components/sketch/SketchTemplates.astro';
+import { posts, seriesOf, neighbours, related, readingTime, fmtDate, autoSketch, markerNames } from '../../lib/content';
+import { nodeUrl } from '../../lib/site';
+
+export async function getStaticPaths() {
+  return (await posts()).map((p) => ({ params: { slug: p.id }, props: { post: p } }));
+}
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+const toc = headings.filter((h) => h.depth === 2);
+const series = await seriesOf(post);
+const { prev, next } = await neighbours(post);
+const rel = (await related('writing', post.id)).filter((r) => !(series && r.kind === 'node' && series.parts.some((p) => p.id === r.id)));
+const auto = autoSketch(post.id, post.body);
+const names = [...markerNames(post.body), ...(auto ? [auto] : [])];
+const ext = post.data.links.external;
+const medium = ext?.includes('medium.com');
+const mins = readingTime(post);
+---
+<Base title={post.data.title} description={post.data.summary}>
+  <article class="band post">
+    <header class="head wrap">
+      <p class="kick">
+        <a href="/writing/">Writing</a>
+        {series && <> <span aria-hidden="true">/</span> <span class="ser">{series.title}</span></>}
+      </p>
+      <h1 class="cm"><span>{post.data.title}</span>
+        <svg class="ul" viewBox="0 0 400 16" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 9 C60 3 110 13 170 7 S300 4 397 8" /><path pathLength="1" class="two" d="M20 13 C90 9 200 14 340 11" /></svg>
+      </h1>
+      <p class="meta"><time datetime={post.data.date.toISOString()}>{fmtDate(post.data.date)}</time><span>{mins} min read</span>{post.data.tags.slice(0, 3).map((t) => <span class="tg">#{t}</span>)}</p>
+      {ext && <p class="orig">{medium ? 'Originally published on ' : 'Also published at '}<a href={ext} rel="noopener">{medium ? 'Medium' : new URL(ext).host}</a>. This is the same piece, with sketches.</p>}
+      {series && (
+        <nav class="parts" aria-label={`${series.title}: parts`}>
+          {series.parts.map((p, i) => (
+            <a class="btn" href={nodeUrl('writing', p.id)} aria-current={p.id === post.id ? 'page' : undefined} aria-pressed={p.id === post.id} title={p.data.partTitle ?? p.data.title}>Part {p.data.part ?? i + 1}</a>
+          ))}
+          {post.data.partTitle && <span class="pt cm">{post.data.partTitle}</span>}
+        </nav>
+      )}
+    </header>
+    <div class="cols wrap">
+      <div class="col">
+        <div class="prose" data-sketch-host data-sketch-auto={auto}>
+          <Content />
+        </div>
+        {series && (
+          <p class="serend note">You are reading <b>{series.title}</b>, part {post.data.part ?? series.parts.findIndex((p) => p.id === post.id) + 1} of {series.parts.length}.</p>
+        )}
+        <nav class="pn" aria-label="More writing">
+          {prev ? <a class="card" href={prev.url}><small>Previous</small><span class="cm">{prev.title}</span></a> : <span />}
+          {next ? <a class="card r" href={next.url}><small>Next</small><span class="cm">{next.title}</span></a> : <span />}
+        </nav>
+        <Related items={rel} />
+      </div>
+      {toc.length > 2 && (
+        <aside class="toc" aria-label="On this page">
+          <p class="cm">On this page</p>
+          <ol>{toc.map((h) => <li><a href={`#${h.slug}`} data-toc={h.slug}>{h.text}</a></li>)}</ol>
+        </aside>
+      )}
+    </div>
+  </article>
+  <SketchTemplates names={names} />
+</Base>
+<script>
+  function spy() {
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-toc]')];
+    if (!links.length) return;
+    const map = new Map(links.map((a) => [a.dataset.toc!, a]));
+    const io = new IntersectionObserver((es) => {
+      for (const e of es) if (e.isIntersecting) { links.forEach((l) => l.removeAttribute('aria-current')); map.get(e.target.id)?.setAttribute('aria-current', 'true'); }
+    }, { rootMargin: '-15% 0px -70% 0px' });
+    map.forEach((_, id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+  }
+  document.addEventListener('astro:page-load', spy);
+</script>
+<style>
+  .post { padding-top: clamp(20px, 4vw, 48px); }
+  .kick { margin: 0 0 10px; font-size: 14px; color: var(--mute); }
+  .kick a { color: var(--mute); }
+  .ser { color: var(--grn); }
+  .head h1 { position: relative; display: block; max-width: 20ch; padding-bottom: 18px; margin-bottom: 8px; font-size: clamp(36px, 5.2vw, 62px); }
+  .head h1 span { position: relative; }
+  .ul { position: absolute; left: 0; bottom: 0; width: min(100%, 420px); height: 16px; overflow: visible; }
+  .ul path { fill: none; stroke: var(--yel); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1 2; stroke-dashoffset: 1; animation: ul 1s .35s ease-out forwards; }
+  .ul .two { stroke-width: 2; opacity: .7; animation-delay: .9s; animation-duration: .6s; }
+  @keyframes ul { to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) { .ul path { animation: none; stroke-dashoffset: 0; } }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 12px 0 0; font-size: 14px; color: var(--mute); }
+  .orig { margin: 10px 0 0; font-size: 14px; color: var(--ink-2); }
+  .orig a { color: var(--grn); }
+  .parts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
+  .parts .btn { min-height: 38px; }
+  .pt { color: var(--ink-2); font-size: 18px; margin-left: 6px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 28px; }
+  .prose { max-width: none; }
+  .prose > :global(:not(figure)) { max-width: 42rem; }
+  .prose > :global(figure.sk) { max-width: 860px; }
+  .serend { margin-top: 36px; }
+  .pn { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 40px; max-width: 42rem; }
+  .pn .card { display: flex; flex-direction: column; gap: 4px; }
+  .pn small { color: var(--mute); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .pn .r { text-align: right; grid-column: 2; }
+  .pn span.cm { font-size: 19px; line-height: 1.25; }
+  .toc { display: none; }
+  @media (min-width: 1180px) {
+    .cols { grid-template-columns: minmax(0, 860px) 220px; gap: 56px; justify-content: start; }
+    .toc { display: block; position: sticky; top: 96px; align-self: start; font-size: 14px; border-left: 1px solid var(--line-2); padding-left: 16px; }
+    .toc p { margin: 0 0 8px; color: var(--mute); font-size: 16px; }
+    .toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .toc a { color: var(--mute); text-decoration: none; line-height: 1.35; display: block; }
+    .toc a:hover, .toc a[aria-current] { color: var(--yel); }
+  }
+  @media (max-width: 560px) { .pn { grid-template-columns: 1fr; } .pn .r { grid-column: 1; } }
+</style>

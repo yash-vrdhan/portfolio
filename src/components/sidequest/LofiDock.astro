@@ -1,4 +1,65 @@
 ---
-// STUB: replaced by the owner of src/components/sidequest/
+// Rendered once in Base.astro with transition:persist, so it keeps playing across page navigations.
 ---
-<div data-stub="LofiDock"></div>
+<aside class="dock" transition:persist="lofi" data-lofi-dock hidden aria-label="Now playing">
+  <div class="vid" data-lofi-video></div>
+  <div class="chip">
+    <canvas class="viz" width="64" height="28" aria-hidden="true"></canvas>
+    <a class="np" href="/side-quests/lofi/" aria-label="Open the lo-fi page"><span class="lab">now playing</span><span class="name" data-name>Chalkboard beats</span></a>
+    <button type="button" class="b" data-act="toggle" aria-label="Pause">Pause</button>
+    <button type="button" class="b" data-act="vid" aria-label="Hide video" hidden>Video</button>
+    <button type="button" class="b x" data-act="stop" aria-label="Stop and close">&#10005;</button>
+  </div>
+</aside>
+
+<script>
+  import { getLofi, drawBars } from '../../scripts/lofi/player';
+  const dock = document.querySelector<HTMLElement>('[data-lofi-dock]')!;
+  const lofi = getLofi();
+  lofi.attach(dock.querySelector('[data-lofi-video]')!);
+  const cv = dock.querySelector<HTMLCanvasElement>('.viz')!;
+  const toggle = dock.querySelector<HTMLButtonElement>('[data-act=toggle]')!;
+  const vidBtn = dock.querySelector<HTMLButtonElement>('[data-act=vid]')!;
+  const name = dock.querySelector<HTMLElement>('[data-name]')!;
+  const vid = dock.querySelector<HTMLElement>('[data-lofi-video]')!;
+  let raf = 0;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function loop() {
+    drawBars(cv, lofi.levels(10));
+    raf = reduce ? window.setTimeout(loop, 200) as unknown as number : requestAnimationFrame(loop);
+  }
+  lofi.on((s) => {
+    dock.hidden = !s.started;
+    dock.dataset.source = s.source;
+    dock.dataset.playing = String(s.playing);
+    name.textContent = s.source === 'synth' ? 'Chalkboard beats' : 'Lofi stream';
+    toggle.textContent = s.playing ? 'Pause' : 'Play';
+    toggle.setAttribute('aria-label', s.playing ? 'Pause' : 'Play');
+    vidBtn.hidden = s.source !== 'stream';
+    vid.classList.toggle('off', s.source !== 'stream' || !s.videoShown);
+    vidBtn.textContent = s.videoShown ? 'Hide video' : 'Show video';
+    cancelAnimationFrame(raf); clearTimeout(raf);
+    if (s.started) loop();
+  });
+  toggle.addEventListener('click', () => lofi.toggle());
+  vidBtn.addEventListener('click', () => lofi.showVideo(!lofi.state.videoShown));
+  dock.querySelector('[data-act=stop]')!.addEventListener('click', () => lofi.stop());
+</script>
+
+<style>
+  .dock { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 32px); }
+  .dock[hidden] { display: none; }
+  .chip { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border: 1px solid var(--org); border-radius: 99px; background: rgba(22, 24, 29, .94); backdrop-filter: blur(8px); box-shadow: 0 6px 24px rgba(0, 0, 0, .45); }
+  .viz { width: 52px; height: 26px; }
+  .np { display: flex; flex-direction: column; line-height: 1.15; text-decoration: none; color: var(--ink); }
+  .lab { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--org); }
+  .name { font-family: var(--serif); font-size: 15px; white-space: nowrap; }
+  .b { min-height: 36px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line-2); background: transparent; color: var(--ink); font: 13px var(--sans); cursor: pointer; }
+  .b:hover { border-color: var(--org); color: var(--org); }
+  .b.x { padding: 0; width: 36px; }
+  .vid { width: 256px; max-width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid var(--line-2); background: #000; }
+  .vid:empty, .vid.off:empty { display: none; }
+  .vid.off { position: fixed; left: -9999px; top: 0; }
+  .vid :global(iframe) { width: 100%; height: 100%; border: 0; display: block; }
+  @media (max-width: 520px) { .name { font-size: 13px; } .viz { display: none; } .vid { width: 200px; } }
+</style>

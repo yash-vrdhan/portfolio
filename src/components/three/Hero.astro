@@ -1,4 +1,89 @@
 ---
-// STUB: replaced by the owner of src/components/three/
+import { SITE } from '../../lib/site';
+const word = ['Hello,', 'I’m', 'Yash'];
+let idx = 0;
 ---
-<div data-stub="Hero"></div>
+<section class="hero" data-hero aria-labelledby="hello-h">
+  <div class="burst" aria-hidden="true"></div>
+  <div class="wrap hero-in">
+    <div class="hello-wrap">
+      <h1 id="hello-h" class="sr-only">Hello, I'm Yash.</h1>
+      <svg class="hello-svg" viewBox="0 0 960 150" aria-hidden="true" focusable="false">
+        <defs>
+          <filter id="chalk" x="-2%" y="-5%" width="104%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" />
+          </filter>
+        </defs>
+        <g filter="url(#chalk)">
+          <text class="hello-text" x="0" y="118" xml:space="preserve">{word.map((w, wi) => (
+            <>{[...w].map((ch, ci) => <tspan class="l" style={`--i:${idx++}`} dx={ci === 0 && wi > 0 ? '0.3em' : undefined}>{ch}</tspan>)}</>
+          ))}</text>
+        </g>
+        <circle class="hello-dot" cx="860" cy="106" r="11" />
+      </svg>
+      <p class="yhat cm" aria-hidden="true"><span class="tick"></span><i>ŷ</i> = “AI engineer”</p>
+    </div>
+
+    <p class="eq cm" aria-label="me equals the argmin over theta of L of what I can build, what I want to build">
+      <span class="eq-in" aria-hidden="true"><i>me</i> = argmin<sub><i>θ</i></sub> <i>L</i>(<span class="hl">what I can build</span>, <span class="hl">what I want to build</span>)</span>
+    </p>
+
+    <p class="role">{SITE.role}</p>
+    <p class="pitch">I build agent systems and the backends that keep them reliable.</p>
+    <div class="cta">
+      <a class="btn primary" href="#map">Ask the map <span aria-hidden="true">&darr;</span></a>
+      <a class="btn" href="#descent">Read my story <span aria-hidden="true">&rarr;</span></a>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initHero } from '../../scripts/three/hero';
+  initHero();
+</script>
+
+<style>
+  .hero { position: relative; z-index: 1; min-height: calc(100svh - 64px); display: flex; align-items: center; padding: clamp(24px, 5vw, 64px) var(--pad) clamp(48px, 7vw, 96px); overflow: clip; }
+  .hero-in { width: 100%; }
+  .burst { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .burst :global(i) { position: absolute; border-radius: 50%; will-change: transform, opacity; }
+  .hello-wrap { position: relative; width: min(100%, 940px); }
+  .hello-svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .hello-text { font-family: var(--serif); font-size: 124px; }
+  .hello-text .l { fill: transparent; stroke: var(--chalk); stroke-width: 1.4; stroke-linejoin: round; stroke-dasharray: 520; stroke-dashoffset: 520;
+    animation: draw .6s cubic-bezier(.4,.1,.3,1) calc(.1s + var(--i) * .1s) both, fillin .5s ease calc(.5s + var(--i) * .1s) both; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes fillin { to { fill: var(--chalk); } }
+  .hello-dot { fill: var(--yel); transform-box: fill-box; transform-origin: center; animation: pop .5s cubic-bezier(.3,1.6,.5,1) 1.75s both; filter: drop-shadow(0 0 8px #f7d96f99); }
+  .hello-dot.boom { animation: boom .5s ease-out both; }
+  @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+  @keyframes boom { 0% { transform: scale(1); } 35% { transform: scale(2.4); filter: drop-shadow(0 0 22px #f7d96fcc); } 100% { transform: scale(1); } }
+
+  .yhat { position: absolute; left: 88%; top: 90%; margin: 0; color: var(--yel); font-size: clamp(17px, 2.2vw, 24px); white-space: nowrap; transform: translateX(-85%); animation: rise .6s ease 2.05s both; }
+  .yhat .tick { position: absolute; left: 85%; top: -16px; width: 1px; height: 14px; background: var(--yel); opacity: .7; }
+  @keyframes rise { from { opacity: 0; transform: translate(-85%, 8px); } to { opacity: 1; transform: translate(-85%, 0); } }
+
+  .eq { margin: clamp(30px, 4vw, 48px) 0 22px; font-size: clamp(18px, 2.6vw, 30px); color: var(--ink-2); line-height: 1.4; }
+  .eq-in { display: inline-block; animation: wipe 1.9s steps(46) 2.9s both; }
+  .eq i { font-style: italic; }
+  .eq sub { font-size: .65em; }
+  .eq .hl { color: var(--yel); }
+  @keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -4% 0 0); } }
+
+  .role, .pitch, .cta { animation: rise2 .7s ease 1.5s both; }
+  .pitch { animation-delay: 1.65s; }
+  .cta { animation-delay: 1.8s; }
+  @keyframes rise2 { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .role { margin: 0 0 6px; }
+  .pitch { font-size: clamp(18px, 2vw, 22px); color: var(--ink); max-width: 38em; margin: 0 0 24px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn.primary { background: var(--yel); color: #16181d; border-color: var(--yel); font-weight: 500; }
+  .btn.primary:hover { background: #fff1b3; color: #16181d; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hello-text .l { animation: none; stroke-dashoffset: 0; fill: var(--chalk); }
+    .hello-dot, .yhat, .eq-in, .role, .pitch, .cta { animation: none; }
+    .yhat { transform: translateX(-85%); }
+  }
+</style>

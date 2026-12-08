@@ -1,0 +1,9 @@
+---
+import Sketch from './Sketch.astro';
+interface Props { names: string[] }
+const { names } = Astro.props;
+---
+{[...new Set(names)].map((n) => <template data-sketch-name={n}><Sketch name={n} /></template>)}
+<script>
+  import '../../scripts/sketch/sketch';
+</script>

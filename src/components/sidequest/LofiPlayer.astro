@@ -1,0 +1,75 @@
+---
+---
+<section class="pl" data-lofi-player aria-label="Lo-fi player">
+  <div class="top">
+    <div>
+      <p class="lab">lo-fi player</p>
+      <h2 class="cm" data-title>Chalkboard beats</h2>
+    </div>
+    <div class="seg" role="group" aria-label="Source">
+      <button type="button" class="btn" data-src="synth" aria-pressed="true">Chalkboard beats</button>
+      <button type="button" class="btn" data-src="stream" aria-pressed="false">Lofi stream</button>
+    </div>
+  </div>
+  <canvas class="viz" aria-hidden="true"></canvas>
+  <div class="ctl">
+    <button type="button" class="btn go" data-act="toggle" aria-label="Play">Play</button>
+    <button type="button" class="btn" data-act="stop" hidden>Stop</button>
+    <label class="vol"><span>volume</span><input type="range" min="0" max="1" step="0.01" value="0.8" data-vol aria-label="Volume" /></label>
+  </div>
+  <p class="note" data-note></p>
+</section>
+
+<script>
+  import { getLofi, drawBars } from '../../scripts/lofi/player';
+  const lofi = getLofi();
+  let off: (() => void) | null = null;
+  let raf = 0;
+  function bind() {
+    off?.(); cancelAnimationFrame(raf);
+    const root = document.querySelector<HTMLElement>('[data-lofi-player]');
+    if (!root) return;
+    const cv = root.querySelector<HTMLCanvasElement>('.viz')!;
+    const go = root.querySelector<HTMLButtonElement>('[data-act=toggle]')!;
+    const stop = root.querySelector<HTMLButtonElement>('[data-act=stop]')!;
+    const title = root.querySelector<HTMLElement>('[data-title]')!;
+    const note = root.querySelector<HTMLElement>('[data-note]')!;
+    const vol = root.querySelector<HTMLInputElement>('[data-vol]')!;
+    const srcBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-src]')];
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const loop = () => { drawBars(cv, lofi.levels(32)); raf = reduce ? (window.setTimeout(loop, 200) as unknown as number) : requestAnimationFrame(loop); };
+    off = lofi.on((s) => {
+      go.textContent = s.playing ? 'Pause' : 'Play';
+      go.setAttribute('aria-label', s.playing ? 'Pause' : 'Play');
+      stop.hidden = !s.started;
+      title.textContent = s.source === 'synth' ? 'Chalkboard beats' : 'Lofi stream';
+      vol.value = String(s.volume);
+      srcBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.src === s.source)));
+      note.textContent = s.source === 'synth'
+        ? 'Made live in your browser: a four-chord loop, swung hats, vinyl crackle. The bars are the real sound.'
+        : 'A live lo-fi stream from YouTube. Nothing from YouTube loads until you press play. The embed is a separate page, so these bars are decoration, not analysis.';
+    });
+    go.onclick = () => lofi.toggle();
+    stop.onclick = () => lofi.stop();
+    vol.oninput = () => lofi.setVolume(Number(vol.value));
+    srcBtns.forEach((b) => (b.onclick = () => lofi.setSource(b.dataset.src as 'synth' | 'stream')));
+    loop();
+  }
+  document.addEventListener('astro:page-load', bind);
+  document.addEventListener('astro:before-swap', () => { off?.(); off = null; cancelAnimationFrame(raf); clearTimeout(raf); });
+</script>
+
+<style>
+  .pl { border: 1px solid var(--org); border-radius: 18px; padding: clamp(16px, 3vw, 28px); background: rgba(27, 30, 36, .85); }
+  .top { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: end; }
+  .lab { margin: 0; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--org); }
+  h2 { margin: 2px 0 0; font-size: 32px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg .btn[aria-pressed='true'] { border-color: var(--org); color: var(--org); }
+  .viz { display: block; width: 100%; height: 150px; margin: 18px 0 14px; border-bottom: 1px dashed var(--line-2); }
+  .ctl { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .go { min-width: 110px; justify-content: center; border-color: var(--org); color: var(--org); }
+  .vol { display: flex; align-items: center; gap: 10px; margin-left: auto; font-size: 13px; color: var(--mute); }
+  .vol input { accent-color: var(--org); width: 140px; }
+  .note { margin: 12px 0 0; font-size: 13.5px; color: var(--mute); max-width: 52em; }
+</style>
