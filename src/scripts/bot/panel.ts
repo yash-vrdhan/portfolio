@@ -68,6 +68,16 @@ export function initBot(root: HTMLElement) {
   modeBtns.forEach((b) => b.addEventListener('click', () => { setMode(b.dataset.mode as Mode); const q = lastChip ? lastChip.dataset.q ?? lastQ : input.value.trim() || lastQ; if (q && lastRes) void ask(q, lastChip, true); }));
   let lastQ = '';
   let lastChip: HTMLButtonElement | undefined;
+  // The map has its own Vectors/Graph toggle; keep both in step and re-run the last question in the new mode.
+  const onMapMode = (e: Event) => {
+    const d = (e as CustomEvent).detail ?? {};
+    if (!root.isConnected) { window.removeEventListener('map:mode', onMapMode); return; }
+    if (d.source !== 'map' || (d.mode !== 'vector' && d.mode !== 'graph') || d.mode === mode) return;
+    setMode(d.mode, false);
+    const q = lastChip ? lastChip.dataset.q ?? lastQ : lastQ;
+    if (q && lastRes) void ask(q, lastChip, true);
+  };
+  window.addEventListener('map:mode', onMapMode);
   let lastRes: Result | null = null;
   setMode('vector', false);
 
