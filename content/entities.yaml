@@ -1,0 +1,32 @@
+# Shared things that nodes point at. Node ids come from file names under content/.
+# Edges in frontmatter may point at any node id or any id listed here.
+- { id: me, name: Yash, kind: person }
+- { id: cognida, name: Cognida.ai, kind: org }
+- { id: chandigarh-university, name: Chandigarh University, kind: org }
+- { id: gdg-agentathon-2025, name: GDG Agentathon 2025, kind: event }
+- { id: google-adk, name: Google ADK, kind: tool }
+- { id: autogen, name: Microsoft AutoGen, kind: tool }
+- { id: langgraph, name: LangGraph, kind: tool }
+- { id: rag, name: RAG, kind: concept }
+- { id: multi-agent, name: Multi-agent systems, kind: concept }
+- { id: knowledge-graphs, name: Knowledge graphs, kind: concept }
+- { id: vector-search, name: Vector search, kind: concept }
+- { id: hnsw, name: HNSW, kind: concept }
+- { id: webassembly, name: WebAssembly, kind: tool }
+- { id: cryptography, name: Cryptography, kind: concept }
+- { id: gossip-protocol, name: Gossip protocols, kind: concept }
+- { id: cpp, name: C++, kind: skill }
+- { id: python, name: Python, kind: skill }
+- { id: typescript, name: TypeScript, kind: skill }
+- { id: kubernetes, name: Kubernetes, kind: tool }
+- { id: cloud-run, name: Google Cloud Run, kind: tool }
+- { id: chromadb, name: ChromaDB, kind: tool }
+- { id: graphiti, name: Graphiti, kind: tool }
+- { id: cognee, name: Cognee, kind: tool }
+- { id: fastapi, name: FastAPI, kind: tool }
+- { id: react, name: React, kind: tool }
+- { id: threejs, name: Three.js, kind: tool }
+- { id: fl-studio, name: FL Studio, kind: tool }
+- { id: music-theory, name: Music theory, kind: concept }
+- { id: teaching, name: Teaching with diagrams, kind: concept }
+- { id: pypi, name: PyPI, kind: tool }

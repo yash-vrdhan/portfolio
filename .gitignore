@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.astro/
+.env
+.env.*
+!.env.example
+# generated in CI by scripts/build-index.mjs and scripts/build-lattice.sh
+public/index/
+public/lattice/
+.cache/
+worker/node_modules/
+worker/.wrangler/

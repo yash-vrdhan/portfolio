@@ -1,0 +1,74 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/three/Hero.astro';
+import MapScene from '../components/three/MapScene.astro';
+import BotPanel from '../components/bot/BotPanel.astro';
+import StoryScene from '../components/three/StoryScene.astro';
+import SideQuestsTeaser from '../components/home/SideQuestsTeaser.astro';
+import WritingTeaser from '../components/home/WritingTeaser.astro';
+import { CLUSTER_COLOR, CLUSTER_LABEL } from '../lib/site';
+---
+<Base>
+  <Hero />
+
+  <section class="band" id="map" aria-labelledby="map-h">
+    <div class="wrap">
+      <p class="role">Ask the map</p>
+      <h2 id="map-h">Everything I've built, placed by meaning.</h2>
+      <p class="lede">
+        Each point is a project, a job, a post or a side quest, placed by what it is about. Ask a question with
+        <em>vector search</em> to find the closest work, or switch to <em>graph RAG</em> and watch the same points
+        become a knowledge graph that answers by following connections. Retrieval runs in your browser on
+        <a href="/projects/lattice/">Lattice</a>, my C++ vector engine compiled to WebAssembly.
+      </p>
+      <div class="stage">
+        <MapScene />
+        <BotPanel />
+      </div>
+      <ul class="legend" aria-label="Colour key">
+        {Object.entries(CLUSTER_LABEL).map(([k, v]) => <li><i style={`background:${CLUSTER_COLOR[k]}`}></i>{v}</li>)}
+        <li><i style="background:#fff;opacity:.6"></i>Graph entities</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band reveal" id="descent" aria-labelledby="descent-h">
+    <div class="wrap">
+      <h2 id="descent-h">My story, as gradient descent</h2>
+      <p class="lede">
+        The surface is the gap between what I can build and what I want to build. The ball follows a real descent path,
+        and each stop is a milestone. Step through it, or press play and watch it roll.
+      </p>
+      <StoryScene />
+    </div>
+  </section>
+
+  <section class="band reveal" id="writing" aria-labelledby="writing-h">
+    <div class="wrap">
+      <h2 id="writing-h">I write about when, not just how</h2>
+      <WritingTeaser />
+    </div>
+  </section>
+
+  <section class="band reveal" id="side" aria-labelledby="side-h">
+    <div class="wrap">
+      <h2 id="side-h">Side quests</h2>
+      <p class="lede">Not everything has to be on the critical path. Each one is a small world of its own, drawn in <span style="color:var(--org)">orange</span> so you know you've stepped off the main quest.</p>
+      <SideQuestsTeaser />
+    </div>
+  </section>
+</Base>
+
+<script>
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: 0.12 });
+  const arm = () => document.querySelectorAll('.reveal:not(.in)').forEach((el) => io.observe(el));
+  arm();
+  document.addEventListener('astro:page-load', arm);
+</script>
+
+<style>
+  .stage { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; padding: 0; margin: 14px 0 0; font-size: 14px; color: var(--mute); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  @media (max-width: 900px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+</style>
