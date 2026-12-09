@@ -6,5 +6,10 @@ export default defineConfig({
   site: 'https://yash-portfolio.pages.dev',
   integrations: [mdx()],
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
-  vite: { worker: { format: 'es' } },
+  vite: {
+    worker: { format: 'es' },
+    // Pre-bundle the heavy deps at dev-server start. Without this, the first question in `npm run dev` makes Vite
+    // discover Transformers.js, re-optimise and force a full page reload, which looks like the site hanging.
+    optimizeDeps: { include: ['three', 'roughjs', '@huggingface/transformers'] },
+  },
 });

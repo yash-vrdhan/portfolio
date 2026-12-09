@@ -1,7 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
-
 export interface Env {
-  ANTHROPIC_API_KEY: string;
+  GEMINI_API_KEY: string;
   TURNSTILE_SECRET?: string;
   BUDGET: DurableObjectNamespace;
   LIMITER: DurableObjectNamespace;
@@ -13,6 +11,12 @@ export interface Env {
   DAILY_TOKEN_BUDGET: string;
   RATE_PER_MIN: string;
   RATE_PER_DAY: string;
+}
+
+interface GeminiChunk {
+  candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[];
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+  promptFeedback?: { blockReason?: string };
 }
 
 interface Chunk { i: number; node: string; heading: string; url: string; text: string }
@@ -140,9 +144,9 @@ export default {
     const settle = (actual: number) =>
       budget.fetch('https://budget/settle', { method: 'POST', body: JSON.stringify({ reserved, actual }) }).catch(() => undefined);
 
-    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
     const { readable, writable } = new TransformStream();
     const w = writable.getWriter();
+    const upstream = new AbortController();
 
     const run = (async () => {
       let inputTokens = 0;
@@ -150,46 +154,58 @@ export default {
       let streamedChars = 0;
       let started = false;
       let gone = false;
-      let stream: ReturnType<typeof client.messages.stream> | undefined;
       const send = async (o: unknown) => {
         try { await w.write(enc.encode(`data: ${JSON.stringify(o)}\n\n`)); }
-        catch { gone = true; stream?.abort(); } // client disconnected
+        catch { gone = true; upstream.abort(); } // client disconnected
       };
       // a cancelled readable rejects `closed`; stop paying for tokens nobody reads
-      w.closed.catch(() => { gone = true; stream?.abort(); });
+      w.closed.catch(() => { gone = true; upstream.abort(); });
       try {
-        stream = client.messages.stream({
-          model: env.MODEL || 'claude-haiku-5-5',
-          max_tokens: MAX_TOKENS,
-          thinking: { type: 'disabled' },
-          output_config: { effort: 'low' },
-          system: SYSTEM,
-          messages: [{ role: 'user', content: userContent }],
+        const model = env.MODEL || 'gemini-flash-lite-latest';
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
+          method: 'POST',
+          signal: upstream.signal,
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM }] },
+            contents: [{ role: 'user', parts: [{ text: userContent }] }],
+            generationConfig: { maxOutputTokens: MAX_TOKENS, temperature: 0.2, thinkingConfig: { thinkingLevel: 'minimal' } },
+          }),
         });
-        for await (const ev of stream) {
-          if (ev.type === 'message_start') {
-            started = true;
-            const u = ev.message.usage;
-            inputTokens = u.input_tokens + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0);
-          } else if (ev.type === 'message_delta') {
-            outputTokens = ev.usage.output_tokens;
-          } else if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') {
-            streamedChars += ev.delta.text.length;
-            await send({ text: ev.delta.text });
+        if (!r.ok || !r.body) throw new Error(`upstream ${r.status}`);
+        started = true;
+        const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+        let buf = '';
+        let blocked = false;
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done || gone) break;
+          buf += value.replace(/\r/g, ''); // Gemini separates events with CRLF
+          let cut: number;
+          while ((cut = buf.indexOf('\n\n')) >= 0) {
+            const evt = buf.slice(0, cut);
+            buf = buf.slice(cut + 2);
+            const line = evt.split('\n').find((l) => l.startsWith('data:'));
+            if (!line) continue;
+            let d: GeminiChunk;
+            try { d = JSON.parse(line.slice(5)); } catch { continue; }
+            if (d.usageMetadata) { inputTokens = d.usageMetadata.promptTokenCount ?? inputTokens; outputTokens = d.usageMetadata.candidatesTokenCount ?? outputTokens; }
+            const c = d.candidates?.[0];
+            if (c?.finishReason === 'SAFETY' || d.promptFeedback?.blockReason) blocked = true;
+            const text = (c?.content?.parts ?? []).filter((p) => !p.thought && p.text).map((p) => p.text).join('');
+            if (text) { streamedChars += text.length; await send({ text }); }
           }
-          if (gone) break;
         }
         if (!gone) {
-          const final = await stream.finalMessage();
-          if (final.stop_reason === 'refusal') await send({ text: 'I can not answer that one from the passages.' });
+          if (blocked && !streamedChars) await send({ text: 'I can not answer that one from the passages.' });
           await w.write(enc.encode('data: [DONE]\n\n'));
         }
       } catch (err) {
-        if (!gone) await send({ error: err instanceof Anthropic.APIError ? `upstream ${err.status}` : 'upstream error' });
+        if (!gone) await send({ error: err instanceof Error && err.message.startsWith('upstream') ? err.message : 'upstream error' });
       } finally {
-        // Before message_start nothing was billed; otherwise use what we saw, with the streamed text as a floor for output.
+        // Before the response started nothing was billed; otherwise use what we saw, with the streamed text as a floor.
         const out = Math.max(outputTokens, Math.ceil(streamedChars / 4));
-        await settle(started ? inputTokens + out : 0);
+        await settle(started ? Math.max(inputTokens, 1) + out : 0);
         await w.close().catch(() => undefined);
       }
     })();

@@ -51,7 +51,10 @@ async function jget<T>(p: string): Promise<T> {
 let latticePromise: Promise<any> | null = null;
 function loadLattice() {
   latticePromise ??= (async () => {
-    const mod = await import(/* @vite-ignore */ url('/lattice/lattice-api.js'));
+    // Files in public/ are not part of the module graph. In dev Vite rewrites any dynamic import() it can see
+    // (adding ?import, which 500s for public files), so the import is built at runtime where Vite can't touch it.
+    const importUrl = new Function('u', 'return import(u)') as (u: string) => Promise<any>;
+    const mod = await importUrl(new URL(url('/lattice/lattice-api.js'), location.href).href);
     return mod.Lattice.load();
   })();
   return latticePromise;

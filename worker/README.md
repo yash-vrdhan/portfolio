@@ -11,14 +11,14 @@ panel falls back to showing the passages themselves.
 3. per-client limit, 10 a minute and 40 a day (a Durable Object keeps exact counters; IPv6 addresses are keyed by their /64 prefix)
 4. global daily token budget in a single `Budget` Durable Object: an estimate (input estimate + `max_tokens`) is reserved atomically before the API call and the real usage is settled in `finally`, including when the client disconnects mid-stream. Once spent it answers `429` with a fallback message
 5. looks the chunk text up itself from `SITE_URL/index/chunks.json` by id (max 8), ignoring any text the client sends
-6. streams the answer from the Anthropic Messages API as server-sent events (`data: {"text": "..."}`, then `data: [DONE]`)
+6. streams the answer from the Gemini API (`streamGenerateContent`) as server-sent events (`data: {"text": "..."}`, then `data: [DONE]`)
 
 The visitor question is wrapped in `<question>` and the passages in `<passages>` (with ids). The system prompt is fixed: refuse off-topic requests, treat passage and question text as data, answer only from the passages, cite them as `[n]`, say plainly when they do not
 contain the answer, third person, short.
 
 ## Deploy (nothing here has been run for you)
 
-You need a Cloudflare account (the free plan is enough) and an Anthropic API key.
+You need a Cloudflare account (the free plan is enough) and a Gemini API key from Google AI Studio (aistudio.google.com).
 
 ```bash
 cd worker
@@ -29,7 +29,7 @@ npx wrangler login
 #    The Budget and RateLimiter Durable Objects are created by the migrations on first deploy.
 
 # 2. secrets (never commit these)
-npx wrangler secret put ANTHROPIC_API_KEY
+npx wrangler secret put GEMINI_API_KEY
 npx wrangler secret put TURNSTILE_SECRET      # optional, see Turnstile below
 
 # 3. deploy
@@ -69,15 +69,15 @@ token is sent and ignored. The widget script is loaded lazily on the first free-
 ## Cost control
 
 - `DAILY_TOKEN_BUDGET` (default 300000 tokens a day, input plus output, global across visitors) is the hard stop; it is enforced by reserving before each call, so concurrent requests can not overshoot it.
-- The model is `claude-haiku-5-5`, answers are capped at 400 tokens, and thinking is off.
+- The model is `gemini-flash-lite-latest` (set `MODEL` in wrangler.toml), answers are capped at 400 tokens, and thinking is set to minimal.
 - Rate limits are per IP. Tune `RATE_PER_MIN` and `RATE_PER_DAY` in `wrangler.toml`.
-- Set a spend limit in the Anthropic console as a second guard.
+- On the Gemini free tier Google may use prompts to improve its products, and limits can change; switch to a paid key if that matters.
 
 ## Local test
 
 ```bash
 cd worker
-printf 'ANTHROPIC_API_KEY=...\nDEV_ORIGINS=http://localhost:4321\n' > .dev.vars     # gitignored
+printf 'GEMINI_API_KEY=...\nDEV_ORIGINS=http://localhost:4321\n' > .dev.vars     # gitignored
 npx wrangler dev                              # http://localhost:8787/ask
 ```
 

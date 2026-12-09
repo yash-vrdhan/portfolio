@@ -10,7 +10,8 @@ ALLOWED_ORIGINS = "https://yash-portfolio.pages.dev"
 SITE_URL = "https://yash-portfolio.pages.dev"
 # Extra origins for local dev only. Empty in production; set http://localhost:4321 in worker/.dev.vars instead.
 DEV_ORIGINS = ""
-MODEL = "claude-haiku-5-5"
+# Gemini model id. gemini-flash-lite-latest answers in about a second on the free tier.
+MODEL = "gemini-flash-lite-latest"
 # Total tokens (input + output) the bot may spend per UTC day before it answers 429.
 DAILY_TOKEN_BUDGET = "300000"
 RATE_PER_MIN = "10"
@@ -35,5 +36,5 @@ tag = "v2"
 new_sqlite_classes = ["Budget"]
 
 # Secrets (never in this file):
-#   npx wrangler secret put ANTHROPIC_API_KEY
+#   npx wrangler secret put GEMINI_API_KEY
 #   npx wrangler secret put TURNSTILE_SECRET     (optional)
