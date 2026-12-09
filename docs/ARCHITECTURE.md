@@ -102,7 +102,7 @@ and the panel says so. If WebAssembly is unavailable, a plain JavaScript cosine 
 ## The site host
 
 The site is served from the Cloudflare Pages project `yash-portfolio`, so the default host is
-`https://yash-portfolio.pages.dev`. Moving to a custom domain means changing it in exactly two places: `site` in
+`https://yash-portfolio-bsm.pages.dev`. Moving to a custom domain means changing it in exactly two places: `site` in
 `astro.config.mjs`, and `ALLOWED_ORIGINS` / `SITE_URL` in `worker/wrangler.toml` (details in `worker/README.md`).
 `http://localhost:4321` is allowed for development only through the `DEV_ORIGINS` variable in `worker/.dev.vars`.
 

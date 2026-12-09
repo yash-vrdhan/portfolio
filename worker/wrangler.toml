@@ -5,9 +5,9 @@ compatibility_date = "2026-01-01"
 [vars]
 # SITE HOST: change these two (and `site` in ../astro.config.mjs) when you move to a custom domain.
 # Origins that may call /ask (comma separated, exact match).
-ALLOWED_ORIGINS = "https://yash-portfolio.pages.dev"
+ALLOWED_ORIGINS = "https://yash-portfolio-bsm.pages.dev"
 # Where the deployed index lives; chunk text is read from here, never from the request.
-SITE_URL = "https://yash-portfolio.pages.dev"
+SITE_URL = "https://yash-portfolio-bsm.pages.dev"
 # Extra origins for local dev only. Empty in production; set http://localhost:4321 in worker/.dev.vars instead.
 DEV_ORIGINS = ""
 # Gemini model id. gemini-flash-lite-latest answers in about a second on the free tier.

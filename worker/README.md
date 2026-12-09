@@ -48,7 +48,7 @@ Without `PUBLIC_BOT_URL` the site builds and runs in retrieval-only mode.
 ## Changing the site host
 
 The site is deployed to Cloudflare Pages project `yash-portfolio`, so the default host is
-`https://yash-portfolio.pages.dev`. To move to a custom domain, change it in these places only:
+`https://yash-portfolio-bsm.pages.dev`. To move to a custom domain, change it in these places only:
 
 1. `site` in `../astro.config.mjs`
 2. `ALLOWED_ORIGINS` and `SITE_URL` in `wrangler.toml` (then `npx wrangler deploy`)
