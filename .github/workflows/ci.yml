@@ -75,7 +75,7 @@ jobs:
 
   deploy:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       # `secrets` cannot be used in a job-level `if`, so copy it into env and test that per step.
@@ -102,7 +102,7 @@ jobs:
   # Optional: deploy the ask worker. Needs the CLOUDFLARE_API_TOKEN secret AND the repository variable DEPLOY_WORKER=true.
   deploy-worker:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_WORKER == 'true'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.DEPLOY_WORKER == 'true'
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
