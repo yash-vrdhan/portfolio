@@ -18,19 +18,31 @@ export function initHero() {
 
     const place = () => {
       if (dead) return;
-      const b = text.getBBox();
-      if (!b.width) return;
+      // getBBox() on SVG text is unreliable in Safari (it can report a tiny box before or after the web font
+      // loads), and a tiny box here used to shrink the viewBox so far that the SVG grew taller than the screen,
+      // pushing the hero text out of view and blowing the dot up. Use the advance width instead, and only
+      // accept a sane value; otherwise keep the static layout from the markup.
+      let w = 0;
+      try {
+        // end of the last glyph, which includes the dx gaps between words
+        const n = text.getNumberOfChars();
+        w = n ? text.getEndPositionOfChar(n - 1).x : 0;
+        if (!(w > 300 && w < 1400)) w = text.getComputedTextLength() + 0.6 * 124;
+      } catch { w = 0; }
+      if (!(w > 300 && w < 1400)) return;
       const r = 11;
-      const cx = b.x + b.width + r + 6;
+      const cx = w + r + 6;
       const cy = 118 - r - 1;
       dot.setAttribute('cx', String(cx));
       dot.setAttribute('cy', String(cy));
       dot.setAttribute('r', String(r));
-      svg.setAttribute('viewBox', `${b.x - 6} 0 ${b.width + r * 2 + 30} 150`);
+      const vbW = Math.min(1400, Math.max(600, cx + r + 24));
+      svg.setAttribute('viewBox', `-6 0 ${vbW + 6} 150`);
       // the label hangs under the dot
       const box = svg.getBoundingClientRect();
       const vb = svg.viewBox.baseVal;
       const k = box.width / vb.width;
+      if (!(k > 0) || !Number.isFinite(k)) return;
       const host = root.querySelector<HTMLElement>('.hello-wrap')!.getBoundingClientRect();
       label.style.left = `${box.left - host.left + (cx - vb.x) * k}px`;
       label.style.top = `${box.top - host.top + (cy - vb.y) * k + 22}px`;
@@ -38,6 +50,12 @@ export function initHero() {
     const fontsReady = (document.fonts?.load('120px KaTeX_Main') ?? Promise.resolve()).catch(() => {});
     place();
     fontsReady.then(place);
+    // If the letters never filled in (Safari ignores CSS animations on <tspan>), just show them.
+    timers.push(window.setTimeout(() => {
+      const last = text.querySelector<SVGTSpanElement>('.l:last-of-type') ?? text.querySelector<SVGTSpanElement>('.l');
+      const fill = last ? getComputedStyle(last).fill : '';
+      if (!fill || fill === 'transparent' || fill === 'none' || /rgba\(.*,\s*0\)$/.test(fill)) document.documentElement.classList.add('no-tspan-anim');
+    }, reduced ? 0 : 2600));
     window.addEventListener('resize', place);
 
     const burst = () => {
